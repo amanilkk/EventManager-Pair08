@@ -16,7 +16,7 @@ output "frontend_service_type" {
 
 output "frontend_node_port" {
   description = "Frontend NodePort"
-  value       = try(
+  value = try(
     kubernetes_service.frontend.spec[0].port[0].node_port,
     null
   )
