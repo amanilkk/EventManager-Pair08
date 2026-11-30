@@ -32,7 +32,7 @@ def test_register_participant_to_event_integration():
     e_resp = client.post("/events/", json={
         "title": "Cybersecurity Workshop",
         "location": "NTIC",
-        "date": "2026-11-15",
+        "date": "2026-12-15",
         "capacity": 50,
     })
     assert e_resp.status_code == 201
