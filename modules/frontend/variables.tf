@@ -1,20 +1,13 @@
-
-variable "kubeconfig_path" {
-  description = "Path to Kubernetes configuration file"
+variable "frontend_image" {
+  description = "Docker image for frontend"
   type        = string
-  default     = "~/.kube/config"
+  default     = "amanilkk/eventmanager-frontend:latest"
 }
 
-variable "app_name" {
-  description = "Frontend application name"
+variable "backend_api_url" {
+  description = "URL of Laptop A backend (http://<IP_A>:8000)"
   type        = string
-  default     = "eventmanager-frontend"
-}
-
-variable "namespace" {
-  description = "Kubernetes namespace"
-  type        = string
-  default     = "default"
+  default     = "http://192.168.1.6:8000" # <-- Remplace par l'IP réelle de Laptop A
 }
 
 variable "replicas" {
@@ -23,26 +16,7 @@ variable "replicas" {
   default     = 2
 }
 
-variable "image" {
-  description = "Frontend Docker image"
-  type        = string
-  default     = "nginx:1.27-alpine"
-}
-
-variable "container_port" {
-  description = "Frontend container port"
-  type        = number
-  default     = 80
-}
-
-variable "service_port" {
-  description = "Frontend service port"
-  type        = number
-  default     = 80
-}
-
-variable "service_type" {
-  description = "Kubernetes service type"
-  type        = string
-  default     = "NodePort"
+variable "namespace" {
+  type    = string
+  default = "default"
 }

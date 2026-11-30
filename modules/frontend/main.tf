@@ -1,21 +1,83 @@
+# ========== Deployment Frontend ==========
+resource "kubernetes_deployment" "frontend" {
+  metadata {
+    name      = "frontend-deployment"
+    namespace = var.namespace
+    labels = {
+      app = "frontend"
+    }
+  }
 
-variable "frontend_image" {
-  description = "Docker image of the EventManager frontend"
-  type        = string
+  spec {
+    replicas = var.replicas
 
-  default = "amanilkk/eventmanager-frontend:latest"
+    selector {
+      match_labels = {
+        app = "frontend"
+      }
+    }
+
+    template {
+      metadata {
+        labels = {
+          app = "frontend"
+        }
+      }
+
+      spec {
+        # --- Non-root (tfsec) ---
+        security_context {
+          run_as_user     = 1000
+          run_as_non_root = true
+        }
+
+        container {
+          name  = "frontend"
+          image = var.frontend_image
+
+          port {
+            container_port = 80
+          }
+
+          env {
+            name  = "VITE_API_BASE_URL"
+            value = var.backend_api_url
+          }
+
+          # --- Resources (tfsec) ---
+          resources {
+            limits = {
+              cpu    = "500m"
+              memory = "512Mi"
+            }
+            requests = {
+              cpu    = "100m"
+              memory = "128Mi"
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
-variable "laptop_a_ip" {
-  description = "Local LAN or Tailscale IP address of Student A"
-  type        = string
+# ========== Service LoadBalancer ==========
+resource "kubernetes_service" "frontend" {
+  metadata {
+    name      = "frontend-service"
+    namespace = var.namespace
+  }
 
-  # Replace with Student A's actual IP address
-  default = "192.168.1.6"
-}
+  spec {
+    type = "LoadBalancer"
 
-variable "replicas" {
-  description = "Number of frontend replicas"
-  type        = number
-  default     = 2
+    selector = {
+      app = "frontend"
+    }
+
+    port {
+      port        = 80
+      target_port = 80
+    }
+  }
 }
