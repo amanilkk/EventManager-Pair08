@@ -1,9 +1,11 @@
 name: Event Manager CI/CD Pipeline
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -18,6 +20,7 @@ jobs:
           pip install -r requirements.txt
       - name: Run tests
         run: pytest
+
   build-and-push-backend:
     needs: test
     runs-on: ubuntu-latest
@@ -34,6 +37,7 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:latest
+
   build-and-push-frontend:
     needs: test
     runs-on: ubuntu-latest
@@ -69,6 +73,8 @@ jobs:
         uses: aquasecurity/tfsec-action@v1.0.3
         with:
           soft_fail: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   deploy-backend:
     needs: [build-and-push-backend, lint-and-sec]
