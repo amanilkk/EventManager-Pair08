@@ -1,10 +1,4 @@
 
-variable "kubeconfig_path" {
-  description = "Path to Kubernetes configuration file"
-  type        = string
-  default     = "~/.kube/config"
-}
-
 variable "app_name" {
   description = "Frontend application name"
   type        = string
@@ -23,10 +17,15 @@ variable "replicas" {
   default     = 2
 }
 
-variable "image" {
-  description = "Frontend Docker image"
+variable "frontend_image" {
+  description = "Docker image of the EventManager frontend"
   type        = string
-  default     = "nginx:1.27-alpine"
+  default     = "amanilkk/eventmanager-frontend:latest"
+}
+
+variable "backend_api_url" {
+  description = "Backend API URL"
+  type        = string
 }
 
 variable "container_port" {

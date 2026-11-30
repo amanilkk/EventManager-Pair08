@@ -1,21 +1,65 @@
 
-variable "frontend_image" {
-  description = "Docker image of the EventManager frontend"
-  type        = string
+resource "kubernetes_deployment" "frontend" {
+  metadata {
+    name      = var.app_name
+    namespace = var.namespace
 
-  default = "amanilkk/eventmanager-frontend:latest"
+    labels = {
+      app = var.app_name
+    }
+  }
+
+  spec {
+    replicas = var.replicas
+
+    selector {
+      match_labels = {
+        app = var.app_name
+      }
+    }
+
+    template {
+      metadata {
+        labels = {
+          app = var.app_name
+        }
+      }
+
+      spec {
+        container {
+          name  = "frontend"
+          image = var.frontend_image
+
+          port {
+            container_port = var.container_port
+          }
+
+          env {
+            name  = "BACKEND_API_URL"
+            value = var.backend_api_url
+          }
+        }
+      }
+    }
+  }
 }
 
-variable "laptop_a_ip" {
-  description = "Local LAN or Tailscale IP address of Student A"
-  type        = string
+resource "kubernetes_service" "frontend" {
+  metadata {
+    name      = "${var.app_name}-service"
+    namespace = var.namespace
+  }
 
-  # Replace with Student A's actual IP address
-  default = "192.168.1.6"
-}
+  spec {
+    selector = {
+      app = var.app_name
+    }
 
-variable "replicas" {
-  description = "Number of frontend replicas"
-  type        = number
-  default     = 2
+    port {
+      port        = var.service_port
+      target_port = var.container_port
+    }
+
+    type = var.service_type
+  }
 }
