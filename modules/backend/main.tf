@@ -26,7 +26,7 @@ resource "kubernetes_deployment" "backend" {
       app = "backend"
     }
   }
-
+  wait_for_rollout = false
   spec {
     replicas = 3
 
