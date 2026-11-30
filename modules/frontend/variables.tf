@@ -7,7 +7,7 @@ variable "frontend_image" {
 variable "backend_api_url" {
   description = "URL of Laptop A backend (http://<IP_A>:8000)"
   type        = string
-  default     = "http://192.168.1.6:8000" # <-- Remplace par l'IP réelle de Laptop A
+  default     = "http://100.126.198.16:8000" # <-- Remplace par l'IP réelle de Laptop A
 }
 
 variable "replicas" {
