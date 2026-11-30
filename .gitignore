@@ -18,3 +18,18 @@ events.db
 html/
 htmlcov/
 .coverage
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+
+# Terraform lock file: keep this tracked
+# Do NOT ignore .terraform.lock.hcl
+
+# Python
+.venv/
+__pycache__/
