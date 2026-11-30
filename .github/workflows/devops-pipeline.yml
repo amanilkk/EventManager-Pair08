@@ -50,6 +50,7 @@ jobs:
           file: ./frontend/Dockerfile
           push: true
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:latest
+
   lint-and-sec:
     needs: test
     runs-on: ubuntu-latest
@@ -68,6 +69,7 @@ jobs:
         uses: aquasecurity/tfsec-action@v1.0.3
         with:
           soft_fail: false
+
   deploy-backend:
     needs: [build-and-push-backend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
@@ -77,7 +79,8 @@ jobs:
       - name: Terraform init
         run: terraform init
       - name: Terraform apply backend
-        run: terraform apply -auto-approve -target=module.backend
+        run: terraform apply -auto-approve --target=module.backend
+
   deploy-frontend:
     needs: [build-and-push-frontend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
@@ -87,4 +90,4 @@ jobs:
       - name: Terraform init
         run: terraform init
       - name: Terraform apply frontend
-        run: terraform apply -auto-approve -target=module.frontend
+        run: terraform apply -auto-approve --target=module.frontend

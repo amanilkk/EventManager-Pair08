@@ -1,11 +1,10 @@
-
+# ========== Deployment Frontend ==========
 resource "kubernetes_deployment" "frontend" {
   metadata {
-    name      = var.app_name
+    name      = "frontend-deployment"
     namespace = var.namespace
-
     labels = {
-      app = var.app_name
+      app = "frontend"
     }
   }
 
@@ -14,29 +13,47 @@ resource "kubernetes_deployment" "frontend" {
 
     selector {
       match_labels = {
-        app = var.app_name
+        app = "frontend"
       }
     }
 
     template {
       metadata {
         labels = {
-          app = var.app_name
+          app = "frontend"
         }
       }
 
       spec {
+        # --- Non-root (tfsec) ---
+        security_context {
+          run_as_user     = 1000
+          run_as_non_root = true
+        }
+
         container {
           name  = "frontend"
           image = var.frontend_image
 
           port {
-            container_port = var.container_port
+            container_port = 80
           }
 
           env {
-            name  = "BACKEND_API_URL"
+            name  = "VITE_API_BASE_URL"
             value = var.backend_api_url
+          }
+
+          # --- Resources (tfsec) ---
+          resources {
+            limits = {
+              cpu    = "500m"
+              memory = "512Mi"
+            }
+            requests = {
+              cpu    = "100m"
+              memory = "128Mi"
+            }
           }
         }
       }
@@ -44,22 +61,23 @@ resource "kubernetes_deployment" "frontend" {
   }
 }
 
+# ========== Service LoadBalancer ==========
 resource "kubernetes_service" "frontend" {
   metadata {
-    name      = "${var.app_name}-service"
+    name      = "frontend-service"
     namespace = var.namespace
   }
 
   spec {
+    type = "LoadBalancer"
+
     selector = {
-      app = var.app_name
+      app = "frontend"
     }
 
     port {
-      port        = var.service_port
-      target_port = var.container_port
+      port        = 80
+      target_port = 80
     }
-
-    type = var.service_type
   }
 }
