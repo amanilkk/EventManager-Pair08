@@ -56,7 +56,7 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
-          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:latest
+          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:v2
 
   lint-and-sec:
     needs: test
