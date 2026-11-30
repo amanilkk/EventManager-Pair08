@@ -3,7 +3,7 @@ variable "frontend_image" {
   description = "Docker image of the EventManager frontend"
   type        = string
 
-  default = "YOUR_USERNAME/eventmanager-frontend:latest"
+  default = "amanilkk/eventmanager-frontend:latest"
 }
 
 variable "laptop_a_ip" {
@@ -11,7 +11,7 @@ variable "laptop_a_ip" {
   type        = string
 
   # Replace with Student A's actual IP address
-  default = "192.168.1.45"
+  default = "192.168.1.6"
 }
 
 variable "replicas" {

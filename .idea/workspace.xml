@@ -5,8 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="12aa5fba-1516-4288-bff7-7748f6096167" name="Changes" comment="tests">
-      <change afterPath="$PROJECT_DIR$/k8s/backend-deployment.yaml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/k8s/events-pvc.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/frontend/main.tf" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/frontend/outputs.tf" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/frontend/variables.tf" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -33,7 +34,7 @@
 }</component>
   <component name="GithubPullRequestsUISettings">{
   &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/smaaliSahar/EventManager-Pair08.git&quot;,
+    &quot;url&quot;: &quot;https://github.com/amanilkk/EventManager-Pair08.git&quot;,
     &quot;accountId&quot;: &quot;73889eeb-ef99-4d82-a84e-6d2f4846b57e&quot;
   }
 }</component>
@@ -47,64 +48,64 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000000013132435" />
-      <entry key="MS500" value="1.0385289178484383" />
-      <entry key="S2" value="3.1384480575209377" />
-      <entry key="S5" value="9.64318046383073" />
-      <entry key="S10" value="16.76308520542912" />
-      <entry key="S30" value="26.28785124507679" />
-      <entry key="S60" value="29.8084318595396" />
-      <entry key="M2" value="32.08684119949788" />
-      <entry key="M5" value="39.500307858449716" />
-      <entry key="M10" value="56.03958219759891" />
-      <entry key="M15" value="71.37538662533605" />
-      <entry key="M30" value="106.14458189989" />
-      <entry key="H1" value="152.96630189911244" />
-      <entry key="H2" value="211.23158875631572" />
-      <entry key="H4" value="266.4728781155283" />
-      <entry key="D1" value="339.87372631915383" />
-      <entry key="W1" value="356.15707909998514" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0000000000000293" />
+      <entry key="S60" value="1.0000006298569017" />
+      <entry key="M2" value="1.0034252973937006" />
+      <entry key="M5" value="1.64913276827519" />
+      <entry key="M10" value="5.201722689868785" />
+      <entry key="M15" value="9.888306429562611" />
+      <entry key="M30" value="26.511366854720254" />
+      <entry key="H1" value="65.31236584134699" />
+      <entry key="H2" value="144.6644000066379" />
+      <entry key="H4" value="254.6454278887317" />
+      <entry key="D1" value="455.94512716801" />
+      <entry key="W1" value="509.34720173248184" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
-      <entry key="S5" value="1.2674480475531704E-154" />
-      <entry key="S10" value="1.1258100396566375E-77" />
-      <entry key="S30" value="2.2508179165541297E-26" />
-      <entry key="S60" value="1.5949440910844527E-13" />
-      <entry key="M2" value="4.858892485164591E-7" />
-      <entry key="M5" value="0.004371501124760122" />
-      <entry key="M10" value="0.10136592085640486" />
-      <entry key="M15" value="0.3106933690598161" />
-      <entry key="M30" value="1.081836124732179" />
-      <entry key="H1" value="2.2186451959911313" />
-      <entry key="H2" value="3.28758794196304" />
-      <entry key="H4" value="4.040773203242925" />
-      <entry key="D1" value="4.8233311042321505" />
-      <entry key="W1" value="4.97431293224529" />
+      <entry key="S5" value="4.196097021191759E-169" />
+      <entry key="S10" value="6.477728784992283E-85" />
+      <entry key="S30" value="8.652486297879831E-29" />
+      <entry key="S60" value="9.30187416485508E-15" />
+      <entry key="M2" value="9.644622421253761E-8" />
+      <entry key="M5" value="0.0015621189182968068" />
+      <entry key="M10" value="0.039523663015094544" />
+      <entry key="M15" value="0.11603814772463798" />
+      <entry key="M30" value="0.34607401603381266" />
+      <entry key="H1" value="0.7409916864452014" />
+      <entry key="H2" value="1.639495872794841" />
+      <entry key="H4" value="2.959319406311264" />
+      <entry key="D1" value="5.297610917544433" />
+      <entry key="W1" value="5.893376797626297" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.14762408384820744" />
-      <entry key="MS500" value="0.7197861065946514" />
-      <entry key="S2" value="3.0355060246649033" />
-      <entry key="S5" value="9.581235416986456" />
-      <entry key="S10" value="16.716769098596565" />
-      <entry key="S30" value="26.26408114851334" />
-      <entry key="S60" value="29.794864857892733" />
-      <entry key="M2" value="32.079512657122805" />
-      <entry key="M5" value="39.500934717735674" />
-      <entry key="M10" value="56.137667041625555" />
-      <entry key="M15" value="71.68269321180388" />
-      <entry key="M30" value="107.22292166049323" />
-      <entry key="H1" value="155.18178695278596" />
-      <entry key="H2" value="214.51672587503168" />
-      <entry key="H4" value="270.5120198424269" />
-      <entry key="D1" value="344.6966955916887" />
-      <entry key="W1" value="361.1313374787202" />
+      <entry key="MS100" value="0.05831456197105047" />
+      <entry key="MS500" value="0.5664419426478993" />
+      <entry key="S2" value="0.8675386871520679" />
+      <entry key="S5" value="0.9447470409972062" />
+      <entry key="S10" value="0.9719809879813525" />
+      <entry key="S30" value="0.9905717161589802" />
+      <entry key="S60" value="0.9952753235128109" />
+      <entry key="M2" value="1.0010594344619312" />
+      <entry key="M5" value="1.6496747154012659" />
+      <entry key="M10" value="5.240205367918823" />
+      <entry key="M15" value="10.00295553042828" />
+      <entry key="M30" value="26.855573749388924" />
+      <entry key="H1" value="66.05138466508816" />
+      <entry key="H2" value="146.30193371608885" />
+      <entry key="H4" value="257.6030723222527" />
+      <entry key="D1" value="461.24223965789474" />
+      <entry key="W1" value="515.2404988531048" />
     </decayedShown>
   </component>
-  <component name="PhpWorkspaceProjectConfiguration" interpreter_name="C:/xampp/php/php.exe" />
+  <component name="PhpWorkspaceProjectConfiguration" interpreter_name="$PROJECT_DIR$/../../../../xampp/php/php.exe" />
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 6,
   &quot;fromUser&quot;: false
@@ -114,53 +115,32 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "feature/k8s-backend",
-    "junie.onboarding.icon.badge.shown": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/DeLL/Desktop/EventManager/EventManager-Pair08",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "preferences.lookFeel",
-    "show.migrate.to.gradle.popup": "false",
-    "to.speed.mode.migration.done": "true",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;feature/iac-frontend&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/DeLL/Desktop/EventManager/EventManager-Pair08&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.lookFeel&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
-  <component name="RunManager">
-    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
-      <module name="EventManager-Pair08" />
-      <option name="filePath" />
-      <method v="2" />
-    </configuration>
-    <configuration default="true" type="Tox" factoryName="Tox">
-      <module name="EventManager-Pair08" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="" />
-      <option name="IS_MODULE_SDK" value="false" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="DEBUG_JUST_MY_CODE" value="false" />
-      <option name="RUN_TOOL" value="" />
-      <method v="2" />
-    </configuration>
-  </component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -188,6 +168,11 @@
       <workItem from="1793102383157" duration="3647000" />
       <workItem from="1793642885454" duration="5948000" />
       <workItem from="1794311189257" duration="1098000" />
+      <workItem from="1794502429447" duration="10137000" />
+      <workItem from="1794602764584" duration="50000" />
+      <workItem from="1795520663914" duration="3517000" />
+      <workItem from="1796038543304" duration="2117000" />
+      <workItem from="1796056679232" duration="5805000" />
     </task>
     <task id="LOCAL-00001" summary="some changement">
       <option name="closed" value="true" />
