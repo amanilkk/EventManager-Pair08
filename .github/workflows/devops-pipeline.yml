@@ -72,13 +72,11 @@ jobs:
         run: terraform init -backend=false
       - name: Terraform validate
         run: terraform validate
-      - name: tfsec
-        uses: aquasecurity/tfsec-action@v1.0.3
-        with:
-          soft_fail: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
+      - name: Install tfsec
+        run: |
+          curl -s https://raw.githubusercontent.com/aquasecurity/tfsec/master/scripts/install_linux.sh | bash
+      - name: Run tfsec
+        run: tfsec .
   deploy-backend:
     needs: [build-and-push-backend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
