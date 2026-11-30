@@ -83,7 +83,7 @@ jobs:
       - name: Terraform init
         run: terraform init
       - name: Terraform apply backend
-        run: terraform apply -auto-approve -target=module.backend
+        run: terraform apply -auto-approve --target=module.backend
 
   deploy-frontend:
     needs: [build-and-push-frontend, lint-and-sec]
@@ -94,4 +94,4 @@ jobs:
       - name: Terraform init
         run: terraform init
       - name: Terraform apply frontend
-        run: terraform apply -auto-approve -target=module.frontend
+        run: terraform apply -auto-approve --target=module.frontend
