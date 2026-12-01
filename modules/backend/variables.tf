@@ -9,3 +9,9 @@ variable "namespace" {
   type        = string
   default     = "default"
 }
+variable "postgres_secret_name" {
+  type = string
+}
+variable "postgres_host" {
+  type = string
+}

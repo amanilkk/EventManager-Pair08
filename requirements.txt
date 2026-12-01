@@ -7,3 +7,4 @@ httpx
 pytest-cov
 httpx 
 mutmut<3
+psycopg2-binary

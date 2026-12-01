@@ -1,21 +1,5 @@
 # ========== PVC SQLite ==========
-resource "kubernetes_persistent_volume_claim" "sqlite_pvc" {
-  metadata {
-    name      = "sqlite-pvc"
-    namespace = var.namespace
-  }
 
-  spec {
-    access_modes = ["ReadWriteOnce"]
-    resources {
-      requests = {
-        storage = "1Gi"
-      }
-    }
-  }
-
-  wait_until_bound = false
-}
 
 # ========== Deployment Backend ==========
 resource "kubernetes_deployment" "backend" {
@@ -26,9 +10,9 @@ resource "kubernetes_deployment" "backend" {
       app = "backend"
     }
   }
-  wait_for_rollout = false
+  wait_for_rollout = true
   spec {
-    replicas = 2
+    replicas = 1
 
     selector {
       match_labels = {
@@ -51,17 +35,26 @@ resource "kubernetes_deployment" "backend" {
         }
 
         container {
-          name  = "backend"
-          image = var.backend_image
+
+          name              = "backend"
+          image             = var.backend_image
+          image_pull_policy = "Always"
 
           port {
             container_port = 8000
           }
-
-          env {
-            name  = "DATABASE_URL"
-            value = "sqlite:////app/data/events.db"
+          env_from {
+            secret_ref {
+              name = var.postgres_secret_name
+            }
           }
+          env {
+            name  = "POSTGRES_HOST"
+            value = var.postgres_host
+          }
+
+
+
 
           resources {
             limits = {
@@ -92,18 +85,10 @@ resource "kubernetes_deployment" "backend" {
             period_seconds        = 5
           }
 
-          volume_mount {
-            mount_path = "/app/data"
-            name       = "sqlite-storage"
-          }
+
         }
 
-        volume {
-          name = "sqlite-storage"
-          persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.sqlite_pvc.metadata[0].name
-          }
-        }
+
       }
     }
   }
