@@ -1,7 +1,7 @@
 variable "frontend_image" {
   description = "Docker image for frontend"
   type        = string
-  default     = "amanilkk/eventmanager-frontend:latest"
+  default     = "amanilkk/eventmanager-frontend:v2"
 }
 
 variable "backend_api_url" {

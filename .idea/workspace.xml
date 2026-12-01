@@ -5,13 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="12aa5fba-1516-4288-bff7-7748f6096167" name="Changes" comment="tests">
-      <change afterPath="$PROJECT_DIR$/main.tf" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/variables.tf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.github/workflows/devops-pipeline.yml" beforeDir="false" afterPath="$PROJECT_DIR$/.github/workflows/devops-pipeline.yml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/modules/frontend/main.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/frontend/main.tf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/modules/frontend/outputs.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/frontend/outputs.tf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.terraform.lock.hcl" beforeDir="false" afterPath="$PROJECT_DIR$/.terraform.lock.hcl" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/modules/frontend/variables.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/frontend/variables.tf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/terraform.tfstate" beforeDir="false" afterPath="$PROJECT_DIR$/terraform.tfstate" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -51,61 +49,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.1868961270768763" />
-      <entry key="MS500" value="2.0864265099698693" />
-      <entry key="S2" value="2.7014086557533954" />
-      <entry key="S5" value="2.873346012114179" />
-      <entry key="S10" value="2.9356674665418216" />
-      <entry key="S30" value="3.1127102193582186" />
-      <entry key="S60" value="3.627493634318982" />
-      <entry key="M2" value="4.748658081658789" />
-      <entry key="M5" value="12.53409864892618" />
-      <entry key="M10" value="26.568886850301627" />
-      <entry key="M15" value="37.118993144777136" />
-      <entry key="M30" value="60.81036683242929" />
-      <entry key="H1" value="102.75758076514538" />
-      <entry key="H2" value="183.6015262616064" />
-      <entry key="H4" value="297.3999422084637" />
-      <entry key="D1" value="511.6688184862961" />
-      <entry key="W1" value="569.5079426777717" />
+      <entry key="MS100" value="1.2747902730210088" />
+      <entry key="MS500" value="2.5040771939149034" />
+      <entry key="S2" value="4.277740298392198" />
+      <entry key="S5" value="5.174024299268633" />
+      <entry key="S10" value="5.5594887018448755" />
+      <entry key="S30" value="5.892185989776786" />
+      <entry key="S60" value="6.510168677128071" />
+      <entry key="M2" value="8.14249071635929" />
+      <entry key="M5" value="11.977533984302125" />
+      <entry key="M10" value="20.048274808617972" />
+      <entry key="M15" value="29.344879414841532" />
+      <entry key="M30" value="54.90248139053423" />
+      <entry key="H1" value="99.67319499542141" />
+      <entry key="H2" value="182.6527035382353" />
+      <entry key="H4" value="300.7173664393432" />
+      <entry key="D1" value="528.937950716681" />
+      <entry key="W1" value="591.5939478805843" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="1.3576175260420103E-138" />
-      <entry key="S5" value="7.130352071990826E-56" />
-      <entry key="S10" value="2.6702719097482983E-28" />
-      <entry key="S30" value="6.439495277745316E-10" />
-      <entry key="S60" value="2.537616061926096E-5" />
-      <entry key="M2" value="0.005037475661058642" />
-      <entry key="M5" value="0.12054197401668068" />
-      <entry key="M10" value="0.3554709696885969" />
-      <entry key="M15" value="0.5351494376229504" />
-      <entry key="M30" value="0.9091390681959636" />
-      <entry key="H1" value="1.4105168579999574" />
-      <entry key="H2" value="2.3563113351449676" />
-      <entry key="H4" value="3.7309914690664634" />
-      <entry key="D1" value="6.233536584512382" />
-      <entry key="W1" value="6.8832665679311935" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="5.631054793919576E-139" />
+      <entry key="S10" value="7.504035443626033E-70" />
+      <entry key="S30" value="9.087232202589882E-24" />
+      <entry key="S60" value="3.014503641163809E-12" />
+      <entry key="M2" value="1.7362326142083215E-6" />
+      <entry key="M5" value="0.0049670242341141105" />
+      <entry key="M10" value="0.07215777426130536" />
+      <entry key="M15" value="0.1848393360819709" />
+      <entry key="M30" value="0.5343059177375172" />
+      <entry key="H1" value="1.081329653012088" />
+      <entry key="H2" value="2.0631109698273193" />
+      <entry key="H4" value="3.49115566659283" />
+      <entry key="D1" value="6.164890100954034" />
+      <entry key="W1" value="6.872386308970651" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0108888898415263" />
-      <entry key="MS500" value="2.007103476561247" />
-      <entry key="S2" value="2.6733103821911737" />
-      <entry key="S5" value="2.861157793467691" />
-      <entry key="S10" value="2.929400614362224" />
-      <entry key="S30" value="3.1105021112568454" />
-      <entry key="S60" value="3.626258465471563" />
-      <entry key="M2" value="4.7527411998020686" />
-      <entry key="M5" value="12.652367626041283" />
-      <entry key="M10" value="26.921254059966028" />
-      <entry key="M15" value="37.650960669771116" />
-      <entry key="M30" value="61.71650161882823" />
-      <entry key="H1" value="104.16545067248556" />
-      <entry key="H2" value="185.95550074048305" />
-      <entry key="H4" value="301.1290436348151" />
-      <entry key="D1" value="517.9018067006411" />
-      <entry key="W1" value="576.3911217445202" />
+      <entry key="MS100" value="1.128937968585645" />
+      <entry key="MS500" value="2.1493371667353087" />
+      <entry key="S2" value="4.0989455683995155" />
+      <entry key="S5" value="5.090432192029885" />
+      <entry key="S10" value="5.515386797946531" />
+      <entry key="S30" value="5.876914078836843" />
+      <entry key="S60" value="6.502279857428433" />
+      <entry key="M2" value="8.138240178279299" />
+      <entry key="M5" value="11.980404932152858" />
+      <entry key="M10" value="20.118598069949943" />
+      <entry key="M15" value="29.527723920796802" />
+      <entry key="M30" value="55.43450263804649" />
+      <entry key="H1" value="100.75221125466527" />
+      <entry key="H2" value="184.7136190323104" />
+      <entry key="H4" value="304.2066768698509" />
+      <entry key="D1" value="535.1022854134557" />
+      <entry key="W1" value="598.4662449517857" />
     </decayedShown>
   </component>
   <component name="PhpWorkspaceProjectConfiguration" interpreter_name="$PROJECT_DIR$/../../../../xampp/php/php.exe" />
@@ -129,7 +127,7 @@
     &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
     &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
     &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;feature/iac-frontend&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
     &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;C:/Users/DeLL/Desktop/EventManager/EventManager-Pair08&quot;,
@@ -181,6 +179,7 @@
       <workItem from="1795520663914" duration="3517000" />
       <workItem from="1796038543304" duration="2117000" />
       <workItem from="1796056679232" duration="11104000" />
+      <workItem from="1796105531471" duration="5291000" />
     </task>
     <task id="LOCAL-00001" summary="some changement">
       <option name="closed" value="true" />
