@@ -1,3 +1,4 @@
+
 name: Event Manager CI/CD Pipeline
 
 on:
@@ -10,30 +11,39 @@ permissions:
   contents: read
 
 jobs:
+
+  # 1. Application tests
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
       - name: Run tests
         run: pytest
 
+  # 2. Build and push backend image
   build-and-push-backend:
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -41,16 +51,20 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:latest
 
+  # 3. Build and push frontend image
   build-and-push-frontend:
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
       - uses: docker/build-push-action@v6
         with:
           context: ./frontend
@@ -58,39 +72,60 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:v2
 
+  # 4. Terraform validation and security scan
   lint-and-sec:
     needs: test
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.9.5
+
       - name: Terraform fmt
         run: terraform fmt -check -recursive
+
       - name: Terraform init
         run: terraform init -backend=false
+
       - name: Terraform validate
         run: terraform validate
 
+      - name: tfsec Security Scan
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          working_directory: .
+          additional_args: --minimum-severity HIGH
+          soft_fail: false
+
+  # 5. Deploy backend on PC A
   deploy-backend:
     needs: [build-and-push-backend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, backend-server]
+
     steps:
       - uses: actions/checkout@v4
+
       - name: Terraform init
         run: terraform init
+
       - name: Terraform apply backend
         run: terraform apply -auto-approve --target=module.backend
 
+  # 6. Deploy frontend on PC B
   deploy-frontend:
     needs: [build-and-push-frontend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, frontend-server]
+
     steps:
       - uses: actions/checkout@v4
+
       - name: Terraform init
         run: terraform init
+
       - name: Terraform apply frontend
         run: terraform apply -auto-approve --target=module.frontend
