@@ -28,7 +28,7 @@ resource "kubernetes_deployment" "backend" {
   }
   wait_for_rollout = false
   spec {
-    replicas = 3
+    replicas = 2
 
     selector {
       match_labels = {
