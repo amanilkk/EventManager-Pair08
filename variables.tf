@@ -5,10 +5,10 @@ variable "backend_image" {
 
 variable "frontend_image" {
   type    = string
-  default = "amanilkk/eventmanager-frontend:latest"
+  default = "amanilkk/eventmanager-frontend:v2"
 }
 
 variable "backend_api_url" {
   type    = string
-  default = "http://192.168.1.6:8000"
+  default = "http://100.126.198.16:8000"
 }

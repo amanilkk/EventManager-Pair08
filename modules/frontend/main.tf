@@ -2,6 +2,7 @@
 resource "kubernetes_deployment" "frontend" {
   metadata {
     name      = "frontend-deployment"
+    image_pull_policy = "Always"
     namespace = var.namespace
     labels = {
       app = "frontend"
