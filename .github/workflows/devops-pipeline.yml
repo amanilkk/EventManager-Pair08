@@ -101,31 +101,46 @@ jobs:
           soft_fail: false
 
   # 5. Deploy backend on PC A
+
   deploy-backend:
-    needs: [build-and-push-backend, lint-and-sec]
+    needs: [ build-and-push-backend, lint-and-sec ]
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, backend-server]
+    runs-on: [ self-hosted, backend-server ]
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify backend state
+        shell: powershell
+        run: |
+          if (-not (Test-Path "C:\terraform-state\backend.tfstate")) {
+            throw "Backend state file not found"
+          }
+
       - name: Terraform init
-        run: terraform init
+        run: terraform init -reconfigure -backend-config="path=C:/terraform-state/backend.tfstate"
 
       - name: Terraform apply backend
-        run: terraform apply -auto-approve --target=module.backend
+        run: terraform apply -auto-approve -target=module.backend
 
-  # 6. Deploy frontend on PC B
   deploy-frontend:
-    needs: [build-and-push-frontend, lint-and-sec]
+    needs: [ build-and-push-frontend, lint-and-sec ]
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, frontend-server]
+    runs-on: [ self-hosted, frontend-server ]
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify frontend state
+        shell: powershell
+        run: |
+          if (-not (Test-Path "C:\terraform-state\frontend.tfstate")) {
+            throw "Frontend state file not found"
+          }
+
       - name: Terraform init
-        run: terraform init
+        run: terraform init -reconfigure -backend-config="path=C:/terraform-state/frontend.tfstate"
 
       - name: Terraform apply frontend
-        run: terraform apply -auto-approve --target=module.frontend
+        run: terraform apply -auto-approve -target=module.frontend
+  

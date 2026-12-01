@@ -33,3 +33,11 @@ crash.*.log
 # Python
 .venv/
 __pycache__/
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
