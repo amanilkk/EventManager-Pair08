@@ -16,7 +16,7 @@ def test_create_and_fetch_event_integration():
     response = client.post("/events/", json={
         "title": "DevOps Integration Conf",
         "location": "Constantine",
-        "date": "2026-12-01",
+        "date": "2026-12-15",
         "capacity": 200,
     })
     assert response.status_code == 201

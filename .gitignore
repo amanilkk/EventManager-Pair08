@@ -37,3 +37,5 @@ __pycache__/*.tfstate
 *.tfvars
 .terraform/
 .venv/
+*.db
+lab7-events-backup*

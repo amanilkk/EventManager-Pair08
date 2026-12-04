@@ -1,9 +1,9 @@
-fastapi
+﻿fastapi
 uvicorn[standard]
 sqlalchemy
 pydantic[email]
 pytest
 httpx
 pytest-cov
-httpx 
 mutmut<3
+psycopg2-binary

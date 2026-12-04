@@ -14,9 +14,17 @@ provider "kubernetes" {
   config_context = "docker-desktop"
 }
 
+module "postgres" {
+  source   = "./modules/postgres"
+  password = var.postgres_password
+}
+
 module "backend" {
-  source        = "./modules/backend"
-  backend_image = var.backend_image
+  source               = "./modules/backend"
+  backend_image        = var.backend_image
+  postgres_secret_name = module.postgres.secret_name
+  postgres_host        = module.postgres.service_name
+  depends_on           = [module.postgres]
 }
 
 module "frontend" {
