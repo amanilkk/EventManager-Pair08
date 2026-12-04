@@ -1,3 +1,4 @@
+
 variable "backend_image" {
   description = "Docker image for backend"
   type        = string
@@ -9,9 +10,11 @@ variable "namespace" {
   type        = string
   default     = "default"
 }
+
 variable "postgres_secret_name" {
   type = string
 }
+
 variable "postgres_host" {
   type = string
 }

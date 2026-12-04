@@ -1,3 +1,4 @@
+
 terraform {
   required_version = ">= 1.5.0"
 
@@ -18,6 +19,7 @@ module "postgres" {
   source   = "./modules/postgres"
   password = var.postgres_password
 }
+
 module "backend" {
   source               = "./modules/backend"
   backend_image        = var.backend_image

@@ -1,7 +1,6 @@
-# ========== PVC SQLite ==========
-
 
 # ========== Deployment Backend ==========
+
 resource "kubernetes_deployment" "backend" {
   metadata {
     name      = "backend-deployment"
@@ -10,7 +9,9 @@ resource "kubernetes_deployment" "backend" {
       app = "backend"
     }
   }
+
   wait_for_rollout = true
+
   spec {
     replicas = 1
 
@@ -35,7 +36,6 @@ resource "kubernetes_deployment" "backend" {
         }
 
         container {
-
           name              = "backend"
           image             = var.backend_image
           image_pull_policy = "Always"
@@ -43,18 +43,17 @@ resource "kubernetes_deployment" "backend" {
           port {
             container_port = 8000
           }
+
           env_from {
             secret_ref {
               name = var.postgres_secret_name
             }
           }
+
           env {
             name  = "POSTGRES_HOST"
             value = var.postgres_host
           }
-
-
-
 
           resources {
             limits = {
@@ -84,17 +83,14 @@ resource "kubernetes_deployment" "backend" {
             initial_delay_seconds = 3
             period_seconds        = 5
           }
-
-
         }
-
-
       }
     }
   }
 }
 
 # ========== Service ClusterIP ==========
+
 resource "kubernetes_service" "backend" {
   metadata {
     name      = "backend-service"

@@ -1,23 +1,27 @@
+
+# Python
 __pycache__/
 *.py[cod]
-
-.pytest_cache/
-
 .venv/
 venv/
-
 .env
 
+# Database
 events.db
 *.db
+lab7-events-backup*
 
+# Testing and coverage
+.pytest_cache/
+.mutmut-cache
+.coverage
+html/
+htmlcov/
+
+# IDEs and editors
 .vscode/
 .idea/.coverage
 
-.mutmut-cache
-html/
-htmlcov/
-.coverage
 # Terraform
 .terraform/
 *.tfstate
@@ -27,17 +31,5 @@ htmlcov/
 crash.log
 crash.*.log
 
-# Terraform lock file: keep this tracked
+# Keep Terraform lock file tracked
 # Do NOT ignore .terraform.lock.hcl
-
-# Python
-.venv/
-__pycache__/
-# Terraform
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfvars.json
-crash.log
-crash.*.log

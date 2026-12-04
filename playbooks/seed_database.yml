@@ -1,0 +1,37 @@
+- name: Seed PostgreSQL on Laptop A
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Wait for PostgreSQL
+      ansible.builtin.command: kubectl.exe rollout status deployment/postgres-deployment --timeout=180s
+      changed_when: false
+
+    - name: Wait for API tables
+      ansible.builtin.command: kubectl.exe rollout status deployment/backend-deployment --timeout=180s
+      changed_when: false
+
+    - name: Insert initial event once
+      ansible.builtin.command:
+        argv:
+          - kubectl.exe
+          - exec
+          - -i
+          - deployment/postgres-deployment
+          - --
+          - psql
+          - -U
+          - postgres
+          - -d
+          - eventsdb
+          - -v
+          - ON_ERROR_STOP=1
+        stdin: |
+          INSERT INTO events (title, description, date, location, capacity)
+          SELECT 'Lab 8 Seed', 'Initial event', CURRENT_DATE + 30, 'Constantine', 150
+          WHERE NOT EXISTS (SELECT 1 FROM events WHERE title = 'Lab 8 Seed');
+      register: seeded
+      changed_when: "'INSERT 0 1' in seeded.stdout"
+
+    - ansible.builtin.debug:
+        msg: '{{ seeded.stdout }}'

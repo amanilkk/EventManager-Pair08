@@ -1,0 +1,23 @@
+- name: Configure Windows firewall for Tailscale API
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Ensure inbound API rule exists
+      ansible.builtin.command:
+        argv:
+          - powershell.exe
+          - -NoProfile
+          - -NonInteractive
+          - -Command
+          - >-
+            $ErrorActionPreference = 'Stop';
+            if (-not (Get-NetFirewallRule -DisplayName 'Lab8 Tailscale API' -ErrorAction SilentlyContinue)) {
+              New-NetFirewallRule -DisplayName 'Lab8 Tailscale API' -Direction Inbound -Protocol TCP -LocalPort 8000 -LocalAddress 100.126.198.16 -RemoteAddress 100.98.196.19 -Action Allow | Out-Null;
+              Write-Output 'created'
+            } else { Write-Output 'exists' }
+      register: fw
+      changed_when: "'created' in fw.stdout"
+
+    - ansible.builtin.debug:
+        msg: '{{ fw.stdout }}'
