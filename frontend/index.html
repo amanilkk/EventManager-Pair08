@@ -1,17 +1,39 @@
-<!-- frontend/index.html -->
+
 <!DOCTYPE html>
 <html>
-<head><title>Event Manager</title></head>
+<head>
+    <title>Event Manager</title>
+</head>
 <body>
 <h1>Event Manager UI</h1>
 <button onclick="loadEvents()">Fetch Events</button>
 <ul id="eventList"></ul>
+
 <script>
+    const API_URL = "http://100.126.198.16:8000";
+
     async function loadEvents() {
-        const res = await fetch('http://localhost:8000/events/');
-        const events = await res.json();
-        document.getElementById('eventList').innerHTML =
-            events.map(e => `<li>${e.title} - ${e.location}</li>`).join('');
+        try {
+            const res = await fetch(`${API_URL}/events/`);
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+
+            const events = await res.json();
+            const list = document.getElementById("eventList");
+
+            list.replaceChildren();
+
+            events.forEach(e => {
+                const li = document.createElement("li");
+                li.textContent = `${e.title} - ${e.location}`;
+                list.appendChild(li);
+            });
+        } catch (error) {
+            console.error(error);
+            alert("Impossible de contacter le backend : " + error.message);
+        }
     }
 </script>
 </body>

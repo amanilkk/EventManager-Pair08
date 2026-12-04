@@ -32,9 +32,9 @@ resource "kubernetes_deployment" "frontend" {
         }
 
         container {
-          name  = "frontend"
-          image = var.frontend_image
-
+          name              = "frontend"
+          image             = var.frontend_image
+          image_pull_policy = "Always"
           port {
             container_port = 80
           }

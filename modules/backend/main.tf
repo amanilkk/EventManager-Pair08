@@ -1,4 +1,6 @@
+
 # ========== Deployment Backend ==========
+
 resource "kubernetes_deployment" "backend" {
   metadata {
     name      = "backend-deployment"
@@ -7,6 +9,7 @@ resource "kubernetes_deployment" "backend" {
       app = "backend"
     }
   }
+
   wait_for_rollout = true
 
   spec {
@@ -87,6 +90,7 @@ resource "kubernetes_deployment" "backend" {
 }
 
 # ========== Service ClusterIP ==========
+
 resource "kubernetes_service" "backend" {
   metadata {
     name      = "backend-service"

@@ -3,7 +3,7 @@ import uuid
 from fastapi.testclient import TestClient
 
 from app.main import app
-
+from datetime import date, timedelta
 client = TestClient(app)
 
 
@@ -32,7 +32,7 @@ def test_register_participant_to_event_integration():
     e_resp = client.post("/events/", json={
         "title": "Cybersecurity Workshop",
         "location": "NTIC",
-        "date": "2026-12-15",
+        "date": (date.today() + timedelta(days=30)).isoformat(),
         "capacity": 50,
     })
     assert e_resp.status_code == 201
