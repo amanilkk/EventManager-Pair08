@@ -53,7 +53,6 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          # CHANGED: Use github.sha to force Kubernetes to pull the new image
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
 
   # 3. Build and push frontend image
@@ -75,7 +74,6 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
-          # CHANGED: Use github.sha to force Kubernetes to pull the new image
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
 
   # 4. Terraform validation and security scan
@@ -111,7 +109,6 @@ jobs:
     needs: [build-and-push-backend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, backend-server]
-    # ADDED: Environment variables for Terraform
     env:
       TF_VAR_postgres_password: ${{ secrets.POSTGRES_PASSWORD }}
       TF_VAR_backend_image: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
@@ -146,11 +143,9 @@ jobs:
 
   # 6. Deploy frontend on PC B
   deploy-frontend:
-    # ADDED: depends on deploy-backend so we don't deploy frontend before API is ready
     needs: [build-and-push-frontend, lint-and-sec, deploy-backend]
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, frontend-server]
-    # ADDED: Environment variables for Terraform
     env:
       TF_VAR_frontend_image: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
 
@@ -164,12 +159,20 @@ jobs:
             throw "Frontend state file not found"
           }
 
-      # ADDED: Run Ansible to configure Nginx ConfigMap
+      # CORRIGÉ: Conversion manuelle robuste (ne dépend pas de wslpath)
       - name: Configure Nginx with Ansible
         shell: powershell
         run: |
-          $p = (wsl.exe wslpath -a "$($env:GITHUB_WORKSPACE)" | Out-String).Trim()
-          wsl.exe bash -lc "cd '$p' && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml"
+          # Conversion manuelle : C:\... -> /mnt/c/...
+          $winPath = "${{ github.workspace }}"
+          $drive = $winPath.Substring(0,1).ToLower()
+          $rest = $winPath.Substring(2) -replace '\\', '/'
+          $wslPath = "/mnt/$drive$rest"
+          
+          Write-Host "Chemin Windows: $winPath"
+          Write-Host "Chemin converti pour WSL: $wslPath"
+          
+          wsl.exe bash -c "cd '$wslPath' && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Terraform init
