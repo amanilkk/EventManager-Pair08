@@ -53,6 +53,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          # Use github.sha to force Kubernetes to pull the new image
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
 
   # 3. Build and push frontend image
@@ -74,6 +75,7 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
+          # Use github.sha to force Kubernetes to pull the new image
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
 
   # 4. Terraform validation and security scan
@@ -159,17 +161,16 @@ jobs:
             throw "Frontend state file not found"
           }
 
-      # CORRIGÉ: Conversion manuelle robuste (ne dépend pas de wslpath)
+      # CORRIGÉ: Conversion de chemin robuste pour WSL
       - name: Configure Nginx with Ansible
         shell: powershell
         run: |
-          # Conversion manuelle : C:\... -> /mnt/c/...
           $winPath = "${{ github.workspace }}"
-          $drive = $winPath.Substring(0,1).ToLower()
-          $rest = $winPath.Substring(2) -replace '\\', '/'
-          $wslPath = "/mnt/$drive$rest"
+          $wslPath = (wsl.exe wslpath -u "$winPath" | Out-String).Trim()
           
-          Write-Host "Chemin Windows: $winPath"
+          if (-not $wslPath) { 
+            throw "Impossible de convertir le chemin Windows en WSL: $winPath" 
+          }
           Write-Host "Chemin converti pour WSL: $wslPath"
           
           wsl.exe bash -c "cd '$wslPath' && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml"
