@@ -136,7 +136,7 @@ jobs:
       - name: Terraform apply backend
         shell: powershell
         run: |
-          terraform apply -input=false -auto-approve "-target=module.backend"
+          terraform apply -input=false -auto-approve "-parallelism=1" "-target=module.backend"
 
       - name: Wait for backend rollout
         shell: powershell
@@ -161,19 +161,14 @@ jobs:
             throw "Frontend state file not found"
           }
 
-      # CORRIGÉ: Conversion de chemin robuste pour WSL
       - name: Configure Nginx with Ansible
         shell: powershell
         run: |
-          $winPath = "${{ github.workspace }}"
-          $wslPath = (wsl.exe wslpath -u "$winPath" | Out-String).Trim()
+          # Set path as env var (Windows->WSL preserves env vars, not CLI args)
+          $env:WIN_WORKSPACE = $env:GITHUB_WORKSPACE
           
-          if (-not $wslPath) { 
-            throw "Impossible de convertir le chemin Windows en WSL: $winPath" 
-          }
-          Write-Host "Chemin converti pour WSL: $wslPath"
-          
-          wsl.exe bash -c "cd '$wslPath' && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml"
+          # Call wslpath INSIDE bash so backslashes aren't stripped by Windows
+          wsl.exe bash -c 'cd "$(wslpath -u "$WIN_WORKSPACE")" && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Terraform init
@@ -184,7 +179,7 @@ jobs:
       - name: Terraform apply frontend
         shell: powershell
         run: |
-          terraform apply -input=false -auto-approve "-target=module.frontend"
+          terraform apply -input=false -auto-approve "-parallelism=1" "-target=module.frontend"
 
       - name: Wait for frontend rollout
         shell: powershell
