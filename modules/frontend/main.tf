@@ -25,9 +25,17 @@ resource "kubernetes_deployment" "frontend" {
       }
 
       spec {
+        # --- Volume Nginx monté depuis la ConfigMap Ansible ---
+        volume {
+          name = "nginx-config"
+          config_map {
+            name = "frontend-nginx-config"
+          }
+        }
+
         # --- Non-root (tfsec) ---
         security_context {
-          run_as_user     = 1000
+          run_as_user     = 101
           run_as_non_root = true
         }
 
@@ -35,13 +43,16 @@ resource "kubernetes_deployment" "frontend" {
           name              = "frontend"
           image             = var.frontend_image
           image_pull_policy = "Always"
+
           port {
-            container_port = 80
+            container_port = 8080
           }
 
-          env {
-            name  = "VITE_API_BASE_URL"
-            value = var.backend_api_url
+          # --- Montage du volume (sous-bloc, pas attributs directs) ---
+          volume_mount {
+            name       = "nginx-config"
+            mount_path = "/etc/nginx/conf.d"
+            read_only  = true
           }
 
           # --- Resources (tfsec) ---
@@ -54,6 +65,16 @@ resource "kubernetes_deployment" "frontend" {
               cpu    = "100m"
               memory = "128Mi"
             }
+          }
+
+          # --- Readiness probe ---
+          readiness_probe {
+            http_get {
+              path = "/index.html"
+              port = 8080
+            }
+            initial_delay_seconds = 5
+            period_seconds        = 5
           }
         }
       }
@@ -76,8 +97,8 @@ resource "kubernetes_service" "frontend" {
     }
 
     port {
-      port        = 80
-      target_port = 80
+      port        = 80   # navigateur → localhost:80
+      target_port = 8080 # Nginx non-root écoute 8080
     }
   }
 }

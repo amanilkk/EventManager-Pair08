@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Event Manager</title><link rel="stylesheet" href="style.css">
+<nav><a href="index.html">Events</a> | <a href="create-event.html">Create Event</a> | <a href="participants.html">Participants</a></nav>
+<h1>Event Catalog</h1>
+<input id="search" placeholder="Search events"><button id="search-btn">Search</button>
+<button id="fetch-btn">Fetch Events</button><p id="error" role="alert"></p><main id="catalog"></main>
+<script src="app.js"></script><script>
+    async function load() {
+        try {
+            const events = await api('/events/?search=' + encodeURIComponent($('search').value));
+            $('catalog').replaceChildren();
+            for (const e of events.filter(e => e.date >= localDate())) {
+                const card = add($('catalog'), 'article', '');
+                add(card, 'h2', e.title); add(card, 'p', `${e.date} — ${e.location}`);
+                const link = add(card, 'a', 'Details'); link.href = `event-details.html?id=${e.id}`;
+            }
+        } catch(e) { message(e); }
+    }
+    $('search-btn').onclick = load; $('fetch-btn').onclick = load; load();
+</script></html>

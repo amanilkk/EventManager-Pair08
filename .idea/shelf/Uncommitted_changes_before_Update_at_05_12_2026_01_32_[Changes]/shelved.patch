@@ -1,0 +1,763 @@
+Index: .github/workflows/devops-pipeline.yml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>\r\nname: Event Manager CI/CD Pipeline\r\n\r\non:\r\n  push:\r\n    branches: [main]\r\n  pull_request:\r\n    branches: [main]\r\n\r\npermissions:\r\n  contents: read\r\n\r\njobs:\r\n\r\n  # 1. Application tests\r\n  test:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n\r\n      - uses: actions/setup-python@v5\r\n        with:\r\n          python-version: \"3.10\"\r\n\r\n      - name: Install dependencies\r\n        run: |\r\n          python -m pip install --upgrade pip\r\n          pip install -r requirements.txt\r\n\r\n      - name: Run tests\r\n        run: pytest\r\n\r\n  # 2. Build and push backend image\r\n  build-and-push-backend:\r\n    needs: test\r\n    runs-on: ubuntu-latest\r\n    if: github.ref == 'refs/heads/main'\r\n\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n\r\n      - uses: docker/login-action@v3\r\n        with:\r\n          username: ${{ secrets.DOCKER_HUB_USERNAME }}\r\n          password: ${{ secrets.DOCKER_HUB_TOKEN }}\r\n\r\n      - uses: docker/build-push-action@v6\r\n        with:\r\n          context: .\r\n          file: ./Dockerfile\r\n          push: true\r\n          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:latest\r\n\r\n  # 3. Build and push frontend image\r\n  build-and-push-frontend:\r\n    needs: test\r\n    runs-on: ubuntu-latest\r\n    if: github.ref == 'refs/heads/main'\r\n\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n\r\n      - uses: docker/login-action@v3\r\n        with:\r\n          username: ${{ secrets.DOCKER_HUB_USERNAME }}\r\n          password: ${{ secrets.DOCKER_HUB_TOKEN }}\r\n\r\n      - uses: docker/build-push-action@v6\r\n        with:\r\n          context: ./frontend\r\n          file: ./frontend/Dockerfile\r\n          push: true\r\n          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:v2\r\n\r\n  # 4. Terraform validation and security scan\r\n  lint-and-sec:\r\n    needs: test\r\n    runs-on: ubuntu-latest\r\n\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n\r\n      - uses: hashicorp/setup-terraform@v3\r\n        with:\r\n          terraform_version: 1.9.5\r\n\r\n      - name: Terraform fmt\r\n        run: terraform fmt -check -recursive\r\n\r\n      - name: Terraform init\r\n        run: terraform init -backend=false\r\n\r\n      - name: Terraform validate\r\n        run: terraform validate\r\n\r\n      - name: tfsec Security Scan\r\n        uses: aquasecurity/tfsec-action@v1.0.3\r\n        with:\r\n          working_directory: .\r\n          additional_args: --minimum-severity HIGH\r\n          soft_fail: false\r\n\r\n  # 5. Deploy backend on PC A\r\n  deploy-backend:\r\n    needs: [build-and-push-backend, lint-and-sec]\r\n    if: github.ref == 'refs/heads/main'\r\n    runs-on: [self-hosted, backend-server]\r\n\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n\r\n      - name: Verify backend state\r\n        shell: powershell\r\n        run: |\r\n          if (-not (Test-Path \"C:\\terraform-state\\backend.tfstate\")) {\r\n            throw \"Backend state file not found\"\r\n          }\r\n\r\n      - name: Terraform init\r\n        shell: powershell\r\n        run: |\r\n          terraform init -input=false -reconfigure \"-backend-config=path=C:/terraform-state/backend.tfstate\"\r\n\r\n      - name: Terraform apply backend\r\n        shell: powershell\r\n        run: |\r\n          terraform apply -input=false -auto-approve \"-target=module.backend\"\r\n\r\n  # 6. Deploy frontend on PC B\r\n  deploy-frontend:\r\n    needs: [build-and-push-frontend, lint-and-sec]\r\n    if: github.ref == 'refs/heads/main'\r\n    runs-on: [self-hosted, frontend-server]\r\n\r\n    steps:\r\n      - uses: actions/checkout@v4\r\n\r\n      - name: Verify frontend state\r\n        shell: powershell\r\n        run: |\r\n          if (-not (Test-Path \"C:\\terraform-state\\frontend.tfstate\")) {\r\n            throw \"Frontend state file not found\"\r\n          }\r\n\r\n      - name: Terraform init\r\n        shell: powershell\r\n        run: |\r\n          terraform init -input=false -reconfigure \"-backend-config=path=C:/terraform-state/frontend.tfstate\"\r\n\r\n      - name: Terraform apply frontend\r\n        shell: powershell\r\n        run: |\r\n          terraform apply -input=false -auto-approve \"-target=module.frontend\"\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.github/workflows/devops-pipeline.yml b/.github/workflows/devops-pipeline.yml
+--- a/.github/workflows/devops-pipeline.yml	(revision 86a7c2440a30cd3ab2721116713e9e99aeea1cde)
++++ b/.github/workflows/devops-pipeline.yml	(date 1796430687699)
+@@ -1,4 +1,3 @@
+-
+ name: Event Manager CI/CD Pipeline
+ 
+ on:
+@@ -10,6 +9,11 @@
+ permissions:
+   contents: read
+ 
++# Added concurrency to prevent overlapping deployments
++concurrency:
++  group: eventmanager-lab8
++  cancel-in-progress: false
++
+ jobs:
+ 
+   # 1. Application tests
+@@ -49,7 +53,8 @@
+           context: .
+           file: ./Dockerfile
+           push: true
+-          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:latest
++          # CHANGED: Use github.sha to force Kubernetes to pull the new image
++          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
+ 
+   # 3. Build and push frontend image
+   build-and-push-frontend:
+@@ -70,7 +75,8 @@
+           context: ./frontend
+           file: ./frontend/Dockerfile
+           push: true
+-          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:v2
++          # CHANGED: Use github.sha to force Kubernetes to pull the new image
++          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
+ 
+   # 4. Terraform validation and security scan
+   lint-and-sec:
+@@ -105,6 +111,10 @@
+     needs: [build-and-push-backend, lint-and-sec]
+     if: github.ref == 'refs/heads/main'
+     runs-on: [self-hosted, backend-server]
++    # ADDED: Environment variables for Terraform
++    env:
++      TF_VAR_postgres_password: ${{ secrets.POSTGRES_PASSWORD }}
++      TF_VAR_backend_image: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
+ 
+     steps:
+       - uses: actions/checkout@v4
+@@ -115,6 +125,9 @@
+           if (-not (Test-Path "C:\terraform-state\backend.tfstate")) {
+             throw "Backend state file not found"
+           }
++          if (-not $env:TF_VAR_postgres_password) {
++            throw "Missing database secret"
++          }
+ 
+       - name: Terraform init
+         shell: powershell
+@@ -126,11 +139,20 @@
+         run: |
+           terraform apply -input=false -auto-approve "-target=module.backend"
+ 
++      - name: Wait for backend rollout
++        shell: powershell
++        run: |
++          kubectl rollout status deployment/backend-deployment --timeout=180s
++
+   # 6. Deploy frontend on PC B
+   deploy-frontend:
+-    needs: [build-and-push-frontend, lint-and-sec]
++    # ADDED: depends on deploy-backend so we don't deploy frontend before API is ready
++    needs: [build-and-push-frontend, lint-and-sec, deploy-backend]
+     if: github.ref == 'refs/heads/main'
+     runs-on: [self-hosted, frontend-server]
++    # ADDED: Environment variables for Terraform
++    env:
++      TF_VAR_frontend_image: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
+ 
+     steps:
+       - uses: actions/checkout@v4
+@@ -142,6 +164,14 @@
+             throw "Frontend state file not found"
+           }
+ 
++      # ADDED: Run Ansible to configure Nginx ConfigMap
++      - name: Configure Nginx with Ansible
++        shell: powershell
++        run: |
++          $p = (wsl.exe wslpath -a "$($env:GITHUB_WORKSPACE)" | Out-String).Trim()
++          wsl.exe bash -lc "cd '$p' && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml"
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++
+       - name: Terraform init
+         shell: powershell
+         run: |
+@@ -151,3 +181,46 @@
+         shell: powershell
+         run: |
+           terraform apply -input=false -auto-approve "-target=module.frontend"
++
++      - name: Wait for frontend rollout
++        shell: powershell
++        run: |
++          kubectl rollout status deployment/frontend-deployment --timeout=180s
++
++  # 7. Automated E2E Testing (Task 5)
++  e2e:
++    needs: [deploy-backend, deploy-frontend]
++    if: github.ref == 'refs/heads/main'
++    runs-on: [self-hosted, frontend-server]
++    env:
++      RUN_E2E: '1'
++
++    steps:
++      - uses: actions/checkout@v4
++
++      - uses: actions/setup-python@v5
++        with:
++          python-version: '3.10'
++
++      - name: Install E2E dependencies
++        run: python -m pip install -r requirements.txt selenium pytest-selenium httpx
++
++      - name: Wait for reverse proxy
++        shell: powershell
++        run: |
++          for ($i=0; $i -lt 30; $i++) {
++            curl.exe -fsS --max-time 3 http://localhost/events/ -o NUL
++            if ($LASTEXITCODE -eq 0) { exit 0 }
++            Start-Sleep -Seconds 2
++          }
++          throw 'API not reachable through Nginx; verify Tailscale and port-forward on PC A'
++
++      - name: Run Selenium E2E Tests
++        run: python -m pytest tests/test_e2e_selenium.py -v --junitxml=e2e.xml
++
++      - name: Upload E2E Report
++        uses: actions/upload-artifact@v4
++        if: always()
++        with:
++          name: selenium-e2e-report
++          path: e2e.xml
+\ No newline at end of file
+Index: variables.tf
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>variable \"backend_image\" {\r\n  type    = string\r\n  default = \"amanilkk/eventmanager-backend:latest\"\r\n}\r\n\r\nvariable \"frontend_image\" {\r\n  type    = string\r\n  default = \"amanilkk/eventmanager-frontend:v2\"\r\n}\r\n\r\nvariable \"backend_api_url\" {\r\n  type    = string\r\n  default = \"http://100.126.198.16:8000\"\r\n}\r\nvariable \"postgres_password\" {\r\n  type      = string\r\n  sensitive = true\r\n  default   = null\r\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/variables.tf b/variables.tf
+--- a/variables.tf	(revision 86a7c2440a30cd3ab2721116713e9e99aeea1cde)
++++ b/variables.tf	(date 1796425216337)
+@@ -5,7 +5,7 @@
+ 
+ variable "frontend_image" {
+   type    = string
+-  default = "amanilkk/eventmanager-frontend:v2"
++  default = "amanilkk/eventmanager-frontend:lab8"
+ }
+ 
+ variable "backend_api_url" {
+Index: modules/frontend/main.tf
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+># ========== Deployment Frontend ==========\r\nresource \"kubernetes_deployment\" \"frontend\" {\r\n  metadata {\r\n    name      = \"frontend-deployment\"\r\n    namespace = var.namespace\r\n    labels = {\r\n      app = \"frontend\"\r\n    }\r\n  }\r\n\r\n  spec {\r\n    replicas = var.replicas\r\n\r\n    selector {\r\n      match_labels = {\r\n        app = \"frontend\"\r\n      }\r\n    }\r\n\r\n    template {\r\n      metadata {\r\n        labels = {\r\n          app = \"frontend\"\r\n        }\r\n      }\r\n\r\n      spec {\r\n        # --- Non-root (tfsec) ---\r\n        security_context {\r\n          run_as_user     = 1000\r\n          run_as_non_root = true\r\n        }\r\n\r\n        container {\r\n          name              = \"frontend\"\r\n          image             = var.frontend_image\r\n          image_pull_policy = \"Always\"\r\n          port {\r\n            container_port = 80\r\n          }\r\n\r\n          env {\r\n            name  = \"VITE_API_BASE_URL\"\r\n            value = var.backend_api_url\r\n          }\r\n\r\n          # --- Resources (tfsec) ---\r\n          resources {\r\n            limits = {\r\n              cpu    = \"500m\"\r\n              memory = \"512Mi\"\r\n            }\r\n            requests = {\r\n              cpu    = \"100m\"\r\n              memory = \"128Mi\"\r\n            }\r\n          }\r\n        }\r\n      }\r\n    }\r\n  }\r\n}\r\n\r\n# ========== Service LoadBalancer ==========\r\nresource \"kubernetes_service\" \"frontend\" {\r\n  metadata {\r\n    name      = \"frontend-service\"\r\n    namespace = var.namespace\r\n  }\r\n\r\n  spec {\r\n    type = \"LoadBalancer\"\r\n\r\n    selector = {\r\n      app = \"frontend\"\r\n    }\r\n\r\n    port {\r\n      port        = 80\r\n      target_port = 80\r\n    }\r\n  }\r\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/modules/frontend/main.tf b/modules/frontend/main.tf
+--- a/modules/frontend/main.tf	(revision 86a7c2440a30cd3ab2721116713e9e99aeea1cde)
++++ b/modules/frontend/main.tf	(date 1796422315468)
+@@ -25,9 +25,17 @@
+       }
+ 
+       spec {
++        # --- Volume Nginx monté depuis la ConfigMap Ansible ---
++        volume {
++          name = "nginx-config"
++          config_map {
++            name = "frontend-nginx-config"
++          }
++        }
++
+         # --- Non-root (tfsec) ---
+         security_context {
+-          run_as_user     = 1000
++          run_as_user     = 101
+           run_as_non_root = true
+         }
+ 
+@@ -35,13 +43,16 @@
+           name              = "frontend"
+           image             = var.frontend_image
+           image_pull_policy = "Always"
++
+           port {
+-            container_port = 80
++            container_port = 8080
+           }
+ 
+-          env {
+-            name  = "VITE_API_BASE_URL"
+-            value = var.backend_api_url
++          # --- Montage du volume (sous-bloc, pas attributs directs) ---
++          volume_mount {
++            name       = "nginx-config"
++            mount_path = "/etc/nginx/conf.d"
++            read_only  = true
+           }
+ 
+           # --- Resources (tfsec) ---
+@@ -55,6 +66,16 @@
+               memory = "128Mi"
+             }
+           }
++
++          # --- Readiness probe ---
++          readiness_probe {
++            http_get {
++              path = "/index.html"
++              port = 8080
++            }
++            initial_delay_seconds = 5
++            period_seconds        = 5
++          }
+         }
+       }
+     }
+@@ -76,8 +97,8 @@
+     }
+ 
+     port {
+-      port        = 80
+-      target_port = 80
++      port        = 80   # navigateur → localhost:80
++      target_port = 8080 # Nginx non-root écoute 8080
+     }
+   }
+ }
+\ No newline at end of file
+Index: modules/frontend/variables.tf
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>variable \"frontend_image\" {\r\n  description = \"Docker image for frontend\"\r\n  type        = string\r\n  default     = \"amanilkk/eventmanager-frontend:v2\"\r\n}\r\n\r\nvariable \"backend_api_url\" {\r\n  description = \"URL of Laptop A backend (http://<IP_A>:8000)\"\r\n  type        = string\r\n  default     = \"http://100.126.198.16:8000\" # <-- Remplace par l'IP réelle de Laptop A\r\n}\r\n\r\nvariable \"replicas\" {\r\n  description = \"Number of frontend replicas\"\r\n  type        = number\r\n  default     = 2\r\n}\r\n\r\nvariable \"namespace\" {\r\n  type    = string\r\n  default = \"default\"\r\n}\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/modules/frontend/variables.tf b/modules/frontend/variables.tf
+--- a/modules/frontend/variables.tf	(revision 86a7c2440a30cd3ab2721116713e9e99aeea1cde)
++++ b/modules/frontend/variables.tf	(date 1796425216354)
+@@ -1,7 +1,7 @@
+ variable "frontend_image" {
+   description = "Docker image for frontend"
+   type        = string
+-  default     = "amanilkk/eventmanager-frontend:v2"
++  default     = "amanilkk/eventmanager-frontend:lab8"
+ }
+ 
+ variable "backend_api_url" {
+Index: tests/test_e2e_selenium.py
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/tests/test_e2e_selenium.py b/tests/test_e2e_selenium.py
+new file mode 100644
+--- /dev/null	(date 1796426013363)
++++ b/tests/test_e2e_selenium.py	(date 1796426013363)
+@@ -0,0 +1,49 @@
++import os
++import uuid
++from datetime import date, timedelta
++from urllib.parse import urlparse, parse_qs
++
++import pytest
++import httpx
++
++pytestmark = pytest.mark.skipif(os.getenv('RUN_E2E') != '1', reason='E2E requires deployed stack')
++
++@pytest.fixture
++def driver():
++    from selenium import webdriver
++    options = webdriver.ChromeOptions()
++    options.add_argument('--headless=new')
++    options.add_argument('--window-size=1280,900')
++    browser = webdriver.Chrome(options=options)
++    yield browser
++    browser.quit()
++
++def test_catalog(driver):
++    from selenium.webdriver.common.by import By
++    driver.get('http://localhost/index.html')
++    assert 'Event Manager' in driver.title
++    assert driver.find_element(By.TAG_NAME, 'h1').text == 'Event Catalog'
++
++def test_create_event_workflow(driver):
++    from selenium.webdriver.common.by import By
++    from selenium.webdriver.support.ui import WebDriverWait
++    from selenium.webdriver.support import expected_conditions as EC
++    title = 'DevOps Summit ' + uuid.uuid4().hex[:8]
++    base = 'http://localhost'
++    driver.get(base + '/create-event.html')
++    driver.find_element(By.ID, 'title').send_keys(title)
++    driver.find_element(By.ID, 'location').send_keys('Constantine')
++    driver.find_element(By.ID, 'capacity').send_keys('150')
++    future = (date.today() + timedelta(days=30)).isoformat()
++    driver.execute_script('arguments[0].value = arguments[1]', driver.find_element(By.ID, 'date'), future)
++    driver.find_element(By.ID, 'submit-btn').click()
++    wait = WebDriverWait(driver, 20)
++    wait.until(EC.url_contains('event-details.html?id='))
++    wait.until(EC.text_to_be_present_in_element((By.ID, 'event-title'), title))
++    event_id = parse_qs(urlparse(driver.current_url).query)['id'][0]
++    driver.refresh()
++    wait.until(EC.text_to_be_present_in_element((By.ID, 'event-title'), title))
++    r = httpx.get(f'{base}/events/{event_id}', timeout=10)
++    assert r.status_code == 200
++    assert r.json()['title'] == title
++    assert r.json()['capacity'] == 150
+\ No newline at end of file
+Index: frontend/Dockerfile
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>FROM python:3.10-slim\r\nWORKDIR /app\r\nCOPY ./index.html .\r\nEXPOSE 80\r\nCMD [\"python\", \"-m\", \"http.server\", \"80\"]
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/Dockerfile b/frontend/Dockerfile
+--- a/frontend/Dockerfile	(revision 86a7c2440a30cd3ab2721116713e9e99aeea1cde)
++++ b/frontend/Dockerfile	(date 1796417683841)
+@@ -1,5 +1,4 @@
+-FROM python:3.10-slim
+-WORKDIR /app
+-COPY ./index.html .
+-EXPOSE 80
+-CMD ["python", "-m", "http.server", "80"]
+\ No newline at end of file
++
++FROM nginxinc/nginx-unprivileged:alpine
++COPY public/ /usr/share/nginx/html/
++EXPOSE 8080
+\ No newline at end of file
+Index: .idea/workspace.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<project version=\"4\">\r\n  <component name=\"AutoImportSettings\">\r\n    <option name=\"autoReloadType\" value=\"SELECTIVE\" />\r\n  </component>\r\n  <component name=\"ChangeListManager\">\r\n    <list default=\"true\" id=\"12aa5fba-1516-4288-bff7-7748f6096167\" name=\"Changes\" comment=\"tests\">\r\n      <change afterPath=\"$PROJECT_DIR$/modules/postgres/main.tf\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/.idea/EventManager-Pair08.iml\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/.idea/EventManager-Pair08.iml\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/.idea/workspace.xml\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/.idea/workspace.xml\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/Dockerfile\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/Dockerfile\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/app/database.py\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/app/database.py\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/main.tf\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/main.tf\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/modules/backend/main.tf\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/modules/backend/main.tf\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/modules/backend/outputs.tf\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/modules/backend/outputs.tf\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/modules/backend/variables.tf\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/modules/backend/variables.tf\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/requirements.txt\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/requirements.txt\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/tests/test_integration.py\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/tests/test_integration.py\" afterDir=\"false\" />\r\n      <change beforePath=\"$PROJECT_DIR$/variables.tf\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/variables.tf\" afterDir=\"false\" />\r\n    </list>\r\n    <option name=\"SHOW_DIALOG\" value=\"false\" />\r\n    <option name=\"HIGHLIGHT_CONFLICTS\" value=\"true\" />\r\n    <option name=\"HIGHLIGHT_NON_ACTIVE_CHANGELIST\" value=\"false\" />\r\n    <option name=\"LAST_RESOLUTION\" value=\"IGNORE\" />\r\n  </component>\r\n  <component name=\"ComposerSettings\">\r\n    <execution />\r\n  </component>\r\n  <component name=\"Git.Settings\">\r\n    <option name=\"RECENT_BRANCH_BY_REPOSITORY\">\r\n      <map>\r\n        <entry key=\"$PROJECT_DIR$\" value=\"lab3-student-b-participants\" />\r\n      </map>\r\n    </option>\r\n    <option name=\"RECENT_GIT_ROOT_PATH\" value=\"$PROJECT_DIR$\" />\r\n  </component>\r\n  <component name=\"GitHubPullRequestSearchHistory\">{\r\n  &quot;lastFilter&quot;: {\r\n    &quot;state&quot;: &quot;OPEN&quot;,\r\n    &quot;assignee&quot;: &quot;YLdjamila&quot;\r\n  }\r\n}</component>\r\n  <component name=\"GithubPullRequestsUISettings\">{\r\n  &quot;selectedUrlAndAccountId&quot;: {\r\n    &quot;url&quot;: &quot;https://github.com/amanilkk/EventManager-Pair08.git&quot;,\r\n    &quot;accountId&quot;: &quot;73889eeb-ef99-4d82-a84e-6d2f4846b57e&quot;\r\n  }\r\n}</component>\r\n  <component name=\"KubernetesApiPersistence\">{}</component>\r\n  <component name=\"KubernetesApiProvider\">{\r\n  &quot;isMigrated&quot;: true\r\n}</component>\r\n  <component name=\"McpProjectServerCommands\">\r\n    <commands />\r\n    <urls />\r\n  </component>\r\n  <component name=\"NextEditCompletionFeaturesState\">\r\n    <decayedCancelled>\r\n      <entry key=\"MS100\" value=\"1.0\" />\r\n      <entry key=\"MS500\" value=\"1.0000001777065262\" />\r\n      <entry key=\"S2\" value=\"1.020531744174209\" />\r\n      <entry key=\"S5\" value=\"1.2113344693640877\" />\r\n      <entry key=\"S10\" value=\"1.4597112891420543\" />\r\n      <entry key=\"S30\" value=\"1.771867575722664\" />\r\n      <entry key=\"S60\" value=\"1.8877228253482312\" />\r\n      <entry key=\"M2\" value=\"2.03326436234577\" />\r\n      <entry key=\"M5\" value=\"2.3660457170799374\" />\r\n      <entry key=\"M10\" value=\"2.6129250528372054\" />\r\n      <entry key=\"M15\" value=\"2.723049367858599\" />\r\n      <entry key=\"M30\" value=\"2.8938898820260297\" />\r\n      <entry key=\"H1\" value=\"5.639118982134393\" />\r\n      <entry key=\"H2\" value=\"33.00113589347333\" />\r\n      <entry key=\"H4\" value=\"125.30991556825511\" />\r\n      <entry key=\"D1\" value=\"463.0814819309884\" />\r\n      <entry key=\"W1\" value=\"589.504781024814\" />\r\n    </decayedCancelled>\r\n    <decayedSelected>\r\n      <entry key=\"MS100\" value=\"0.0\" />\r\n      <entry key=\"MS500\" value=\"0.0\" />\r\n      <entry key=\"S2\" value=\"0.0\" />\r\n      <entry key=\"S5\" value=\"0.0\" />\r\n      <entry key=\"S10\" value=\"0.0\" />\r\n      <entry key=\"S30\" value=\"2.8893198573343872E-217\" />\r\n      <entry key=\"S60\" value=\"5.375239396840275E-109\" />\r\n      <entry key=\"M2\" value=\"7.331602474946203E-55\" />\r\n      <entry key=\"M5\" value=\"2.219896255350016E-22\" />\r\n      <entry key=\"M10\" value=\"1.5254617715008894E-11\" />\r\n      <entry key=\"M15\" value=\"6.55953720704643E-8\" />\r\n      <entry key=\"M30\" value=\"3.182946831941627E-4\" />\r\n      <entry key=\"H1\" value=\"0.026392334851787203\" />\r\n      <entry key=\"H2\" value=\"0.32231642563928314\" />\r\n      <entry key=\"H4\" value=\"1.3799048431648084\" />\r\n      <entry key=\"D1\" value=\"5.281273512968156\" />\r\n      <entry key=\"W1\" value=\"6.722169622375225\" />\r\n    </decayedSelected>\r\n    <decayedShown>\r\n      <entry key=\"MS100\" value=\"0.021050524638526406\" />\r\n      <entry key=\"MS500\" value=\"0.4620113137232809\" />\r\n      <entry key=\"S2\" value=\"0.837325299845503\" />\r\n      <entry key=\"S5\" value=\"1.1010503513533123\" />\r\n      <entry key=\"S10\" value=\"1.3808887950272875\" />\r\n      <entry key=\"S30\" value=\"1.735446394142788\" />\r\n      <entry key=\"S60\" value=\"1.8676580143111727\" />\r\n      <entry key=\"M2\" value=\"2.022292240603929\" />\r\n      <entry key=\"M5\" value=\"2.3609149982286537\" />\r\n      <entry key=\"M10\" value=\"2.61009338554849\" />\r\n      <entry key=\"M15\" value=\"2.721083019750734\" />\r\n      <entry key=\"M30\" value=\"2.8931767237229002\" />\r\n      <entry key=\"H1\" value=\"5.66491034947016\" />\r\n      <entry key=\"H2\" value=\"33.32279753176206\" />\r\n      <entry key=\"H4\" value=\"126.68890576102594\" />\r\n      <entry key=\"D1\" value=\"468.3622402948831\" />\r\n      <entry key=\"W1\" value=\"596.2268574359528\" />\r\n    </decayedShown>\r\n  </component>\r\n  <component name=\"PhpWorkspaceProjectConfiguration\" interpreter_name=\"$PROJECT_DIR$/../../../../xampp/php/php.exe\" />\r\n  <component name=\"ProjectColorInfo\">{\r\n  &quot;associatedIndex&quot;: 6,\r\n  &quot;fromUser&quot;: false\r\n}</component>\r\n  <component name=\"ProjectId\" id=\"3Kedwo03DjB64vU0uHQPpqkCet7\" />\r\n  <component name=\"ProjectViewState\">\r\n    <option name=\"hideEmptyMiddlePackages\" value=\"true\" />\r\n    <option name=\"showLibraryContents\" value=\"true\" />\r\n  </component>\r\n  <component name=\"PropertiesComponent\">{\r\n  &quot;keyToString&quot;: {\r\n    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,\r\n    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,\r\n    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,\r\n    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,\r\n    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,\r\n    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,\r\n    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,\r\n    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,\r\n    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,\r\n    &quot;git-widget-placeholder&quot;: &quot;main&quot;,\r\n    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,\r\n    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,\r\n    &quot;last_opened_file_path&quot;: &quot;C:/Users/DeLL/Desktop/EventManager/EventManager-Pair08&quot;,\r\n    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,\r\n    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,\r\n    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,\r\n    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,\r\n    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,\r\n    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.lookFeel&quot;,\r\n    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,\r\n    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,\r\n    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;\r\n  }\r\n}</component>\r\n  <component name=\"RecentsManager\">\r\n    <key name=\"MoveFile.RECENT_KEYS\">\r\n      <recent name=\"C:\\Users\\DeLL\\IdeaProjects\\EventManager-Pair08\\modules\\frontend\" />\r\n    </key>\r\n  </component>\r\n  <component name=\"SharedIndexes\">\r\n    <attachedChunks>\r\n      <set>\r\n        <option value=\"bundled-jdk-30f59d01ecdd-37e91769500f-intellij.indexing.shared.core-IU-261.26222.65\" />\r\n        <option value=\"bundled-js-predefined-d6986cc7102b-31caf2ab9e3c-JavaScript-IU-261.26222.65\" />\r\n      </set>\r\n    </attachedChunks>\r\n  </component>\r\n  <component name=\"TaskManager\">\r\n    <task active=\"true\" id=\"Default\" summary=\"Default task\">\r\n      <changelist id=\"12aa5fba-1516-4288-bff7-7748f6096167\" name=\"Changes\" comment=\"\" />\r\n      <created>1791922208861</created>\r\n      <option name=\"number\" value=\"Default\" />\r\n      <option name=\"presentableId\" value=\"Default\" />\r\n      <updated>1791922208861</updated>\r\n      <workItem from=\"1791922210453\" duration=\"3584000\" />\r\n      <workItem from=\"1792004460574\" duration=\"757000\" />\r\n      <workItem from=\"1792434931268\" duration=\"4887000\" />\r\n      <workItem from=\"1792447625843\" duration=\"77000\" />\r\n      <workItem from=\"1792496433086\" duration=\"4910000\" />\r\n      <workItem from=\"1792523936123\" duration=\"7876000\" />\r\n      <workItem from=\"1792771153730\" duration=\"1523000\" />\r\n      <workItem from=\"1792784731052\" duration=\"971000\" />\r\n      <workItem from=\"1793038959969\" duration=\"13022000\" />\r\n      <workItem from=\"1793102383157\" duration=\"3647000\" />\r\n      <workItem from=\"1793642885454\" duration=\"5948000\" />\r\n      <workItem from=\"1794311189257\" duration=\"1098000\" />\r\n      <workItem from=\"1794502429447\" duration=\"10137000\" />\r\n      <workItem from=\"1794602764584\" duration=\"50000\" />\r\n      <workItem from=\"1795520663914\" duration=\"3517000\" />\r\n      <workItem from=\"1796038543304\" duration=\"2117000\" />\r\n      <workItem from=\"1796056679232\" duration=\"11104000\" />\r\n      <workItem from=\"1796105531471\" duration=\"13951000\" />\r\n    </task>\r\n    <task id=\"LOCAL-00001\" summary=\"some changement\">\r\n      <option name=\"closed\" value=\"true\" />\r\n      <created>1791923714959</created>\r\n      <option name=\"number\" value=\"00001\" />\r\n      <option name=\"presentableId\" value=\"LOCAL-00001\" />\r\n      <option name=\"project\" value=\"LOCAL\" />\r\n      <updated>1791923714961</updated>\r\n    </task>\r\n    <task id=\"LOCAL-00002\" summary=\"tests\">\r\n      <option name=\"closed\" value=\"true\" />\r\n      <created>1791925197108</created>\r\n      <option name=\"number\" value=\"00002\" />\r\n      <option name=\"presentableId\" value=\"LOCAL-00002\" />\r\n      <option name=\"project\" value=\"LOCAL\" />\r\n      <updated>1791925197108</updated>\r\n    </task>\r\n    <task id=\"LOCAL-00003\" summary=\"tests\">\r\n      <option name=\"closed\" value=\"true\" />\r\n      <created>1792498761972</created>\r\n      <option name=\"number\" value=\"00003\" />\r\n      <option name=\"presentableId\" value=\"LOCAL-00003\" />\r\n      <option name=\"project\" value=\"LOCAL\" />\r\n      <updated>1792498761972</updated>\r\n    </task>\r\n    <option name=\"localTasksCounter\" value=\"4\" />\r\n    <servers />\r\n  </component>\r\n  <component name=\"TypeScriptGeneratedFilesManager\">\r\n    <option name=\"version\" value=\"3\" />\r\n  </component>\r\n  <component name=\"Vcs.Log.Tabs.Properties\">\r\n    <option name=\"TAB_STATES\">\r\n      <map>\r\n        <entry key=\"MAIN\">\r\n          <value>\r\n            <State />\r\n          </value>\r\n        </entry>\r\n      </map>\r\n    </option>\r\n  </component>\r\n  <component name=\"VcsManagerConfiguration\">\r\n    <MESSAGE value=\"some changement\" />\r\n    <MESSAGE value=\"tests\" />\r\n    <option name=\"LAST_COMMIT_MESSAGE\" value=\"tests\" />\r\n  </component>\r\n</project>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/workspace.xml b/.idea/workspace.xml
+--- a/.idea/workspace.xml	(revision 86a7c2440a30cd3ab2721116713e9e99aeea1cde)
++++ b/.idea/workspace.xml	(date 1796430345408)
+@@ -5,17 +5,19 @@
+   </component>
+   <component name="ChangeListManager">
+     <list default="true" id="12aa5fba-1516-4288-bff7-7748f6096167" name="Changes" comment="tests">
+-      <change afterPath="$PROJECT_DIR$/modules/postgres/main.tf" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/.idea/EventManager-Pair08.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/EventManager-Pair08.iml" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/frontend/public/app.js" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/frontend/public/create-event.html" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/frontend/public/event-details.html" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/frontend/public/index.html" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/frontend/public/participants.html" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/frontend/public/style.css" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/playbooks/configure_nginx.yml" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/playbooks/templates/nginx.conf.j2" afterDir="false" />
++      <change afterPath="$PROJECT_DIR$/tests/test_e2e_selenium.py" afterDir="false" />
+       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/app/database.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/database.py" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/main.tf" beforeDir="false" afterPath="$PROJECT_DIR$/main.tf" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/modules/backend/main.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/backend/main.tf" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/modules/backend/outputs.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/backend/outputs.tf" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/modules/backend/variables.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/backend/variables.tf" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/requirements.txt" beforeDir="false" afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/tests/test_integration.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_integration.py" afterDir="false" />
++      <change beforePath="$PROJECT_DIR$/frontend/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/Dockerfile" afterDir="false" />
++      <change beforePath="$PROJECT_DIR$/modules/frontend/main.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/frontend/main.tf" afterDir="false" />
++      <change beforePath="$PROJECT_DIR$/modules/frontend/variables.tf" beforeDir="false" afterPath="$PROJECT_DIR$/modules/frontend/variables.tf" afterDir="false" />
+       <change beforePath="$PROJECT_DIR$/variables.tf" beforeDir="false" afterPath="$PROJECT_DIR$/variables.tf" afterDir="false" />
+     </list>
+     <option name="SHOW_DIALOG" value="false" />
+@@ -57,22 +59,22 @@
+   <component name="NextEditCompletionFeaturesState">
+     <decayedCancelled>
+       <entry key="MS100" value="1.0" />
+-      <entry key="MS500" value="1.0000001777065262" />
+-      <entry key="S2" value="1.020531744174209" />
+-      <entry key="S5" value="1.2113344693640877" />
+-      <entry key="S10" value="1.4597112891420543" />
+-      <entry key="S30" value="1.771867575722664" />
+-      <entry key="S60" value="1.8877228253482312" />
+-      <entry key="M2" value="2.03326436234577" />
+-      <entry key="M5" value="2.3660457170799374" />
+-      <entry key="M10" value="2.6129250528372054" />
+-      <entry key="M15" value="2.723049367858599" />
+-      <entry key="M30" value="2.8938898820260297" />
+-      <entry key="H1" value="5.639118982134393" />
+-      <entry key="H2" value="33.00113589347333" />
+-      <entry key="H4" value="125.30991556825511" />
+-      <entry key="D1" value="463.0814819309884" />
+-      <entry key="W1" value="589.504781024814" />
++      <entry key="MS500" value="1.0" />
++      <entry key="S2" value="1.0" />
++      <entry key="S5" value="1.0" />
++      <entry key="S10" value="1.0" />
++      <entry key="S30" value="1.0000000145183179" />
++      <entry key="S60" value="1.0003354456538611" />
++      <entry key="M2" value="1.0695173141661685" />
++      <entry key="M5" value="3.07002089244982" />
++      <entry key="M10" value="8.053592067234991" />
++      <entry key="M15" value="12.569180268860379" />
++      <entry key="M30" value="22.940552711945205" />
++      <entry key="H1" value="35.23846149775688" />
++      <entry key="H2" value="63.252404830696165" />
++      <entry key="H4" value="149.63780600080108" />
++      <entry key="D1" value="499.164670960168" />
++      <entry key="W1" value="637.7970390856248" />
+     </decayedCancelled>
+     <decayedSelected>
+       <entry key="MS100" value="0.0" />
+@@ -80,37 +82,37 @@
+       <entry key="S2" value="0.0" />
+       <entry key="S5" value="0.0" />
+       <entry key="S10" value="0.0" />
+-      <entry key="S30" value="2.8893198573343872E-217" />
+-      <entry key="S60" value="5.375239396840275E-109" />
+-      <entry key="M2" value="7.331602474946203E-55" />
+-      <entry key="M5" value="2.219896255350016E-22" />
+-      <entry key="M10" value="1.5254617715008894E-11" />
+-      <entry key="M15" value="6.55953720704643E-8" />
+-      <entry key="M30" value="3.182946831941627E-4" />
+-      <entry key="H1" value="0.026392334851787203" />
+-      <entry key="H2" value="0.32231642563928314" />
+-      <entry key="H4" value="1.3799048431648084" />
+-      <entry key="D1" value="5.281273512968156" />
+-      <entry key="W1" value="6.722169622375225" />
++      <entry key="S30" value="2.241810288414968E-255" />
++      <entry key="S60" value="4.734775906434186E-128" />
++      <entry key="M2" value="2.1759540399893007E-64" />
++      <entry key="M5" value="3.4301491317164645E-26" />
++      <entry key="M10" value="1.8962320833241395E-13" />
++      <entry key="M15" value="3.519924171050645E-9" />
++      <entry key="M30" value="7.373258126198901E-5" />
++      <entry key="H1" value="0.012702606349732328" />
++      <entry key="H2" value="0.2236093461667674" />
++      <entry key="H4" value="1.1493515759975037" />
++      <entry key="D1" value="5.122782917242122" />
++      <entry key="W1" value="6.692973110548305" />
+     </decayedSelected>
+     <decayedShown>
+-      <entry key="MS100" value="0.021050524638526406" />
+-      <entry key="MS500" value="0.4620113137232809" />
+-      <entry key="S2" value="0.837325299845503" />
+-      <entry key="S5" value="1.1010503513533123" />
+-      <entry key="S10" value="1.3808887950272875" />
+-      <entry key="S30" value="1.735446394142788" />
+-      <entry key="S60" value="1.8676580143111727" />
+-      <entry key="M2" value="2.022292240603929" />
+-      <entry key="M5" value="2.3609149982286537" />
+-      <entry key="M10" value="2.61009338554849" />
+-      <entry key="M15" value="2.721083019750734" />
+-      <entry key="M30" value="2.8931767237229002" />
+-      <entry key="H1" value="5.66491034947016" />
+-      <entry key="H2" value="33.32279753176206" />
+-      <entry key="H4" value="126.68890576102594" />
+-      <entry key="D1" value="468.3622402948831" />
+-      <entry key="W1" value="596.2268574359528" />
++      <entry key="MS100" value="0.7737824967711949" />
++      <entry key="MS500" value="0.950000382874886" />
++      <entry key="S2" value="0.9872586443741826" />
++      <entry key="S5" value="0.9948838432045924" />
++      <entry key="S10" value="0.9974386413231605" />
++      <entry key="S30" value="0.9991454981278849" />
++      <entry key="S60" value="0.9999068207841029" />
++      <entry key="M2" value="1.0692250260408893" />
++      <entry key="M5" value="3.0693539819991695" />
++      <entry key="M10" value="8.052718557824981" />
++      <entry key="M15" value="12.568269502687116" />
++      <entry key="M30" value="22.939748645413616" />
++      <entry key="H1" value="35.2504438273204" />
++      <entry key="H2" value="63.47530341714519" />
++      <entry key="H4" value="150.78625487450353" />
++      <entry key="D1" value="504.2869287062923" />
++      <entry key="W1" value="644.4899156968481" />
+     </decayedShown>
+   </component>
+   <component name="PhpWorkspaceProjectConfiguration" interpreter_name="$PROJECT_DIR$/../../../../xampp/php/php.exe" />
+@@ -151,6 +153,7 @@
+ }</component>
+   <component name="RecentsManager">
+     <key name="MoveFile.RECENT_KEYS">
++      <recent name="C:\Users\DeLL\IdeaProjects\EventManager-Pair08\playbooks" />
+       <recent name="C:\Users\DeLL\IdeaProjects\EventManager-Pair08\modules\frontend" />
+     </key>
+   </component>
+@@ -187,6 +190,9 @@
+       <workItem from="1796038543304" duration="2117000" />
+       <workItem from="1796056679232" duration="11104000" />
+       <workItem from="1796105531471" duration="13951000" />
++      <workItem from="1796162407892" duration="1591000" />
++      <workItem from="1796173012756" duration="21000" />
++      <workItem from="1796421159707" duration="7893000" />
+     </task>
+     <task id="LOCAL-00001" summary="some changement">
+       <option name="closed" value="true" />
+Index: frontend/public/index.html
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/public/index.html b/frontend/public/index.html
+new file mode 100644
+--- /dev/null	(date 1796417448433)
++++ b/frontend/public/index.html	(date 1796417448433)
+@@ -0,0 +1,20 @@
++<!doctype html><html lang="en"><meta charset="utf-8">
++<title>Event Manager</title><link rel="stylesheet" href="style.css">
++<nav><a href="index.html">Events</a> | <a href="create-event.html">Create Event</a> | <a href="participants.html">Participants</a></nav>
++<h1>Event Catalog</h1>
++<input id="search" placeholder="Search events"><button id="search-btn">Search</button>
++<button id="fetch-btn">Fetch Events</button><p id="error" role="alert"></p><main id="catalog"></main>
++<script src="app.js"></script><script>
++    async function load() {
++        try {
++            const events = await api('/events/?search=' + encodeURIComponent($('search').value));
++            $('catalog').replaceChildren();
++            for (const e of events.filter(e => e.date >= localDate())) {
++                const card = add($('catalog'), 'article', '');
++                add(card, 'h2', e.title); add(card, 'p', `${e.date} — ${e.location}`);
++                const link = add(card, 'a', 'Details'); link.href = `event-details.html?id=${e.id}`;
++            }
++        } catch(e) { message(e); }
++    }
++    $('search-btn').onclick = load; $('fetch-btn').onclick = load; load();
++</script></html>
+\ No newline at end of file
+Index: frontend/public/app.js
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/public/app.js b/frontend/public/app.js
+new file mode 100644
+--- /dev/null	(date 1796417417390)
++++ b/frontend/public/app.js	(date 1796417417390)
+@@ -0,0 +1,20 @@
++async function api(path, options = {}) {
++    const r = await fetch(path, options);
++    if (!r.ok) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
++    return r.status === 204 ? null : r.json();
++}
++const post = (path, body) => api(path, {
++    method: 'POST', headers: {'Content-Type': 'application/json'},
++    body: JSON.stringify(body)
++});
++const $ = id => document.getElementById(id);
++function message(e) { $('error').textContent = e.message || String(e); }
++function add(parent, tag, value) {
++    const el = document.createElement(tag);
++    el.textContent = value;
++    parent.appendChild(el);
++    return el;
++}
++function localDate(d = new Date()) {
++    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
++}
+\ No newline at end of file
+Index: frontend/public/style.css
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/public/style.css b/frontend/public/style.css
+new file mode 100644
+--- /dev/null	(date 1796417558463)
++++ b/frontend/public/style.css	(date 1796417558463)
+@@ -0,0 +1,6 @@
++
++body { font-family: system-ui, sans-serif; max-width: 850px; margin: 2rem auto; padding: 0 1rem; color: #172b4d; }
++nav, article, form { padding: 1rem; margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: 8px; }
++label { display: block; margin: .8rem 0; }
++input, textarea, select, button { padding: .5rem; font: inherit; }
++button { cursor: pointer; } #error { color: #a11; }
+\ No newline at end of file
+Index: frontend/public/participants.html
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/public/participants.html b/frontend/public/participants.html
+new file mode 100644
+--- /dev/null	(date 1796417525649)
++++ b/frontend/public/participants.html	(date 1796417525649)
+@@ -0,0 +1,19 @@
++
++<!doctype html><html lang="en"><meta charset="utf-8">
++<title>Participants</title><link rel="stylesheet" href="style.css">
++<nav><a href="index.html">Events</a> | <a href="create-event.html">Create Event</a></nav>
++<h1>Participants</h1><form id="participant-form">
++    <label>Name <input id="name" required minlength="2" maxlength="100"></label>
++    <label>Email <input id="email" type="email" required></label><button>Create Participant</button>
++</form><ul id="roster"></ul><p id="error" role="alert"></p><script src="app.js"></script><script>
++    async function load() {
++        try { $('roster').replaceChildren();
++            for (const p of await api('/participants/')) add($('roster'),'li',`${p.name} — ${p.email}`);
++        } catch(e) { message(e); }
++    }
++    $('participant-form').onsubmit = async ev => {
++        ev.preventDefault();
++        try { await post('/participants/', {name:$('name').value,email:$('email').value}); ev.target.reset(); await load(); }
++        catch(e) { message(e); }
++    }; load();
++</script></html>
+\ No newline at end of file
+Index: frontend/public/event-details.html
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/public/event-details.html b/frontend/public/event-details.html
+new file mode 100644
+--- /dev/null	(date 1796417500020)
++++ b/frontend/public/event-details.html	(date 1796417500020)
+@@ -0,0 +1,27 @@
++<!doctype html><html lang="en"><meta charset="utf-8">
++<title>Event Details</title><link rel="stylesheet" href="style.css">
++<nav><a href="index.html">Events</a> | <a href="create-event.html">Create Event</a> | <a href="participants.html">Participants</a></nav>
++<h1 id="event-title">Event Details</h1><p id="event-info"></p>
++<h2>Registered participants</h2><ul id="roster"></ul>
++<form id="register-form"><label>Participant <select id="participant" required></select></label><button>Register</button></form>
++<p id="error" role="alert"></p><script src="app.js"></script><script>
++    const id = Number(new URLSearchParams(location.search).get('id'));
++    async function load() {
++        try {
++            if (!Number.isInteger(id) || id < 1) throw new Error('Invalid event ID');
++            const e = await api(`/events/${id}`);
++            $('event-title').textContent = e.title;
++            $('event-info').textContent = `${e.date} | ${e.location} | ${e.capacity} | ${e.description || ''}`;
++            $('roster').replaceChildren();
++            for (const p of await api(`/events/${id}/participants`)) add($('roster'),'li',`${p.name} — ${p.email}`);
++            $('participant').replaceChildren();
++            for (const p of await api('/participants/')) { const o=add($('participant'),'option',p.name); o.value=p.id; }
++        } catch(e) { message(e); }
++    }
++    $('register-form').onsubmit = async ev => {
++        ev.preventDefault();
++        try { if (!$('participant').value) throw new Error('Create a participant first');
++            await post(`/events/${id}/register/${$('participant').value}`, {}); await load();
++        } catch(e) { message(e); }
++    }; load();
++</script></html>
+\ No newline at end of file
+Index: frontend/public/create-event.html
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/frontend/public/create-event.html b/frontend/public/create-event.html
+new file mode 100644
+--- /dev/null	(date 1796417472693)
++++ b/frontend/public/create-event.html	(date 1796417472693)
+@@ -0,0 +1,22 @@
++
++<!doctype html><html lang="en"><meta charset="utf-8">
++<title>Create Event</title><link rel="stylesheet" href="style.css">
++<nav><a href="index.html">Events</a> | <a href="participants.html">Participants</a></nav>
++<h1>Create Event</h1><form id="event-form">
++    <label>Title <input id="title" required minlength="3" maxlength="100"></label>
++    <label>Description <textarea id="description"></textarea></label>
++    <label>Date <input id="date" type="date" required></label>
++    <label>Location <input id="location" required minlength="2" maxlength="100"></label>
++    <label>Capacity <input id="capacity" type="number" min="1" max="10000" required></label>
++    <button id="submit-btn">Submit</button></form><p id="error" role="alert"></p>
++<script src="app.js"></script><script>
++    $('date').min = localDate(); const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1); $('date').value = localDate(tomorrow);
++    $('event-form').onsubmit = async ev => {
++        ev.preventDefault(); $('submit-btn').disabled = true;
++        try {
++            const e = await post('/events/', {title:$('title').value, description:$('description').value,
++                date:$('date').value, location:$('location').value, capacity:Number($('capacity').value)});
++            window.location.assign(`event-details.html?id=${e.id}`);
++        } catch(e) { message(e); $('submit-btn').disabled = false; }
++    };
++</script></html>
+\ No newline at end of file
+Index: playbooks/configure_nginx.yml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/playbooks/configure_nginx.yml b/playbooks/configure_nginx.yml
+new file mode 100644
+--- /dev/null	(date 1796418176213)
++++ b/playbooks/configure_nginx.yml	(date 1796418176213)
+@@ -0,0 +1,25 @@
++- name: Configure Nginx on Laptop B
++  hosts: localhost
++  connection: local
++  gather_facts: false
++  vars:
++    backend_ip: '100.126.198.16'
++  tasks:
++    - name: Apply Nginx configuration to local Kubernetes cluster
++      ansible.builtin.command:
++        argv: [kubectl.exe, apply, -f, '-']
++        stdin: "{{ nginx_configmap | to_json }}"
++      vars:
++        nginx_configmap:
++          apiVersion: v1
++          kind: ConfigMap
++          metadata:
++            name: frontend-nginx-config
++            namespace: default
++          data:
++            default.conf: "{{ lookup('ansible.builtin.template', 'templates/nginx.conf.j2') }}"
++      register: applied
++      changed_when: "'created' in applied.stdout or 'configured' in applied.stdout"
++    - name: Report configuration status
++      ansible.builtin.debug:
++        msg: '{{ applied.stdout }}'
+\ No newline at end of file
+Index: playbooks/templates/nginx.conf.j2
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/playbooks/templates/nginx.conf.j2 b/playbooks/templates/nginx.conf.j2
+new file mode 100644
+--- /dev/null	(date 1796418125473)
++++ b/playbooks/templates/nginx.conf.j2	(date 1796418125473)
+@@ -0,0 +1,20 @@
++
++server {
++listen 8080;
++server_name _;
++root /usr/share/nginx/html;
++index index.html;
++location / {
++try_files $uri $uri/ =404;
++}
++location /events/ {
++proxy_pass http://{{ backend_ip }}:8000;
++proxy_set_header Host $host;
++proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
++}
++location /participants/ {
++proxy_pass http://{{ backend_ip }}:8000;
++proxy_set_header Host $host;
++proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
++}
++}
+\ No newline at end of file
