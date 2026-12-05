@@ -71,7 +71,7 @@ resource "kubernetes_deployment" "backend" {
               path = "/events/"
               port = 8000
             }
-            initial_delay_seconds = 5
+            initial_delay_seconds = 15
             period_seconds        = 10
           }
 
@@ -80,7 +80,7 @@ resource "kubernetes_deployment" "backend" {
               path = "/events/"
               port = 8000
             }
-            initial_delay_seconds = 3
+            initial_delay_seconds = 5
             period_seconds        = 5
           }
         }
