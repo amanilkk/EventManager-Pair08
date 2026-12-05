@@ -197,12 +197,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
+      # REMOVED actions/setup-python to avoid registry permission errors
+      # The runner will use the system Python already installed on PC B
+
+      - name: Verify Python version
+        shell: powershell
+        run: |
+          python --version
+          pip --version
 
       - name: Install E2E dependencies
-        run: python -m pip install -r requirements.txt selenium pytest-selenium httpx
+        shell: powershell
+        run: |
+          python -m pip install -r requirements.txt selenium pytest-selenium httpx
 
       - name: Wait for reverse proxy
         shell: powershell
@@ -215,7 +222,9 @@ jobs:
           throw 'API not reachable through Nginx; verify Tailscale and port-forward on PC A'
 
       - name: Run Selenium E2E Tests
-        run: python -m pytest tests/test_e2e_selenium.py -v --junitxml=e2e.xml
+        shell: powershell
+        run: |
+          python -m pytest tests/test_e2e_selenium.py -v --junitxml=e2e.xml
 
       - name: Upload E2E Report
         uses: actions/upload-artifact@v4
