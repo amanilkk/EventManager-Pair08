@@ -6,7 +6,7 @@ variable "backend_image" {
 
 variable "frontend_image" {
   type    = string
-  default = "amanilkk/eventmanager-frontend:v2"
+  default = "amanilkk/eventmanager-frontend:lab8"
 }
 
 variable "backend_api_url" {

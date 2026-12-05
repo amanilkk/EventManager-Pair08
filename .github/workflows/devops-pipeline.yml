@@ -1,4 +1,3 @@
-
 name: Event Manager CI/CD Pipeline
 
 on:
@@ -9,6 +8,11 @@ on:
 
 permissions:
   contents: read
+
+# Added concurrency to prevent overlapping deployments
+concurrency:
+  group: eventmanager-lab8
+  cancel-in-progress: false
 
 jobs:
 
@@ -49,7 +53,8 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:latest
+          # CHANGED: Use github.sha to force Kubernetes to pull the new image
+          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
 
   # 3. Build and push frontend image
   build-and-push-frontend:
@@ -70,7 +75,8 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
-          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:v2
+          # CHANGED: Use github.sha to force Kubernetes to pull the new image
+          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
 
   # 4. Terraform validation and security scan
   lint-and-sec:
@@ -105,6 +111,10 @@ jobs:
     needs: [build-and-push-backend, lint-and-sec]
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, backend-server]
+    # ADDED: Environment variables for Terraform
+    env:
+      TF_VAR_postgres_password: ${{ secrets.POSTGRES_PASSWORD }}
+      TF_VAR_backend_image: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
 
     steps:
       - uses: actions/checkout@v4
@@ -114,6 +124,9 @@ jobs:
         run: |
           if (-not (Test-Path "C:\terraform-state\backend.tfstate")) {
             throw "Backend state file not found"
+          }
+          if (-not $env:TF_VAR_postgres_password) {
+            throw "Missing database secret"
           }
 
       - name: Terraform init
@@ -126,11 +139,20 @@ jobs:
         run: |
           terraform apply -input=false -auto-approve "-target=module.backend"
 
+      - name: Wait for backend rollout
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/backend-deployment --timeout=180s
+
   # 6. Deploy frontend on PC B
   deploy-frontend:
-    needs: [build-and-push-frontend, lint-and-sec]
+    # ADDED: depends on deploy-backend so we don't deploy frontend before API is ready
+    needs: [build-and-push-frontend, lint-and-sec, deploy-backend]
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, frontend-server]
+    # ADDED: Environment variables for Terraform
+    env:
+      TF_VAR_frontend_image: ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
 
     steps:
       - uses: actions/checkout@v4
@@ -142,6 +164,14 @@ jobs:
             throw "Frontend state file not found"
           }
 
+      # ADDED: Run Ansible to configure Nginx ConfigMap
+      - name: Configure Nginx with Ansible
+        shell: powershell
+        run: |
+          $p = (wsl.exe wslpath -a "$($env:GITHUB_WORKSPACE)" | Out-String).Trim()
+          wsl.exe bash -lc "cd '$p' && ~/.venvs/lab8-ansible/bin/ansible-playbook playbooks/configure_nginx.yml"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Terraform init
         shell: powershell
         run: |
@@ -151,3 +181,46 @@ jobs:
         shell: powershell
         run: |
           terraform apply -input=false -auto-approve "-target=module.frontend"
+
+      - name: Wait for frontend rollout
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/frontend-deployment --timeout=180s
+
+  # 7. Automated E2E Testing (Task 5)
+  e2e:
+    needs: [deploy-backend, deploy-frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, frontend-server]
+    env:
+      RUN_E2E: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install E2E dependencies
+        run: python -m pip install -r requirements.txt selenium pytest-selenium httpx
+
+      - name: Wait for reverse proxy
+        shell: powershell
+        run: |
+          for ($i=0; $i -lt 30; $i++) {
+            curl.exe -fsS --max-time 3 http://localhost/events/ -o NUL
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 2
+          }
+          throw 'API not reachable through Nginx; verify Tailscale and port-forward on PC A'
+
+      - name: Run Selenium E2E Tests
+        run: python -m pytest tests/test_e2e_selenium.py -v --junitxml=e2e.xml
+
+      - name: Upload E2E Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selenium-e2e-report
+          path: e2e.xml

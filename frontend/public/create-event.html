@@ -1,0 +1,22 @@
+
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Create Event</title><link rel="stylesheet" href="style.css">
+<nav><a href="index.html">Events</a> | <a href="participants.html">Participants</a></nav>
+<h1>Create Event</h1><form id="event-form">
+    <label>Title <input id="title" required minlength="3" maxlength="100"></label>
+    <label>Description <textarea id="description"></textarea></label>
+    <label>Date <input id="date" type="date" required></label>
+    <label>Location <input id="location" required minlength="2" maxlength="100"></label>
+    <label>Capacity <input id="capacity" type="number" min="1" max="10000" required></label>
+    <button id="submit-btn">Submit</button></form><p id="error" role="alert"></p>
+<script src="app.js"></script><script>
+    $('date').min = localDate(); const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1); $('date').value = localDate(tomorrow);
+    $('event-form').onsubmit = async ev => {
+        ev.preventDefault(); $('submit-btn').disabled = true;
+        try {
+            const e = await post('/events/', {title:$('title').value, description:$('description').value,
+                date:$('date').value, location:$('location').value, capacity:Number($('capacity').value)});
+            window.location.assign(`event-details.html?id=${e.id}`);
+        } catch(e) { message(e); $('submit-btn').disabled = false; }
+    };
+</script></html>

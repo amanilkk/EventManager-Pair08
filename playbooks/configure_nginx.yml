@@ -1,0 +1,25 @@
+- name: Configure Nginx on Laptop B
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    backend_ip: '100.126.198.16'
+  tasks:
+    - name: Apply Nginx configuration to local Kubernetes cluster
+      ansible.builtin.command:
+        argv: [kubectl.exe, apply, -f, '-']
+        stdin: "{{ nginx_configmap | to_json }}"
+      vars:
+        nginx_configmap:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: frontend-nginx-config
+            namespace: default
+          data:
+            default.conf: "{{ lookup('ansible.builtin.template', 'templates/nginx.conf.j2') }}"
+      register: applied
+      changed_when: "'created' in applied.stdout or 'configured' in applied.stdout"
+    - name: Report configuration status
+      ansible.builtin.debug:
+        msg: '{{ applied.stdout }}'

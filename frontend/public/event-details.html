@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Event Details</title><link rel="stylesheet" href="style.css">
+<nav><a href="index.html">Events</a> | <a href="create-event.html">Create Event</a> | <a href="participants.html">Participants</a></nav>
+<h1 id="event-title">Event Details</h1><p id="event-info"></p>
+<h2>Registered participants</h2><ul id="roster"></ul>
+<form id="register-form"><label>Participant <select id="participant" required></select></label><button>Register</button></form>
+<p id="error" role="alert"></p><script src="app.js"></script><script>
+    const id = Number(new URLSearchParams(location.search).get('id'));
+    async function load() {
+        try {
+            if (!Number.isInteger(id) || id < 1) throw new Error('Invalid event ID');
+            const e = await api(`/events/${id}`);
+            $('event-title').textContent = e.title;
+            $('event-info').textContent = `${e.date} | ${e.location} | ${e.capacity} | ${e.description || ''}`;
+            $('roster').replaceChildren();
+            for (const p of await api(`/events/${id}/participants`)) add($('roster'),'li',`${p.name} — ${p.email}`);
+            $('participant').replaceChildren();
+            for (const p of await api('/participants/')) { const o=add($('participant'),'option',p.name); o.value=p.id; }
+        } catch(e) { message(e); }
+    }
+    $('register-form').onsubmit = async ev => {
+        ev.preventDefault();
+        try { if (!$('participant').value) throw new Error('Create a participant first');
+            await post(`/events/${id}/register/${$('participant').value}`, {}); await load();
+        } catch(e) { message(e); }
+    }; load();
+</script></html>

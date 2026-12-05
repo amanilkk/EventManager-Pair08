@@ -1,0 +1,19 @@
+
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Participants</title><link rel="stylesheet" href="style.css">
+<nav><a href="index.html">Events</a> | <a href="create-event.html">Create Event</a></nav>
+<h1>Participants</h1><form id="participant-form">
+    <label>Name <input id="name" required minlength="2" maxlength="100"></label>
+    <label>Email <input id="email" type="email" required></label><button>Create Participant</button>
+</form><ul id="roster"></ul><p id="error" role="alert"></p><script src="app.js"></script><script>
+    async function load() {
+        try { $('roster').replaceChildren();
+            for (const p of await api('/participants/')) add($('roster'),'li',`${p.name} — ${p.email}`);
+        } catch(e) { message(e); }
+    }
+    $('participant-form').onsubmit = async ev => {
+        ev.preventDefault();
+        try { await post('/participants/', {name:$('name').value,email:$('email').value}); ev.target.reset(); await load(); }
+        catch(e) { message(e); }
+    }; load();
+</script></html>
